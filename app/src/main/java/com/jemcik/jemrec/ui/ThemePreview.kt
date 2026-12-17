@@ -160,7 +160,7 @@ private class InventedHome {
             return Recording(
                 name = "${date.format(day.time)}_${time}_${if (incoming) "in" else "out"}${app?.let { "_$it" } ?: ""}.ogg",
                 uri = Uri.EMPTY,
-                whenLabel = "",
+                whenMillis = 0L,
                 incoming = incoming,
                 durationLabel = length,
                 sizeLabel = "",

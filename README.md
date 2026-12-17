@@ -18,7 +18,7 @@ the phone sets itself up.
 [![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84)](#phones-and-android-versions)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4)](https://developer.android.com/jetpack/compose)
-[![Tests](https://img.shields.io/badge/tests-3840-success)](docs/DEVELOPMENT.md#tests)
+[![Tests](https://img.shields.io/badge/tests-3882-success)](docs/DEVELOPMENT.md#tests)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/memo/home-dark.png"><img src="docs/screenshots/memo/home.png" width="26%" alt="Memo: the recordings list"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deck/home-dark.png"><img src="docs/screenshots/deck/home.png" width="26%" alt="Deck: the recordings list"></picture>
@@ -190,6 +190,7 @@ screens.
 | **Answering machine** | Off until you switch it on. Answers a phone call you have not taken after 5 to 30 seconds - after two rings when Do Not Disturb would silence the caller - plays the greeting you recorded and keeps the message; a caller you left out of recording, it does not answer. Take the call or hang up from its notification while they speak. Unless you do, a call it took is a missed call in your phone's call log, and when a caller hangs up during the greeting without a word, you get a missed-call notification. It stands down for a day after you call an emergency number. A test call tells you whether it works on your phone. → [more](docs/ARCHITECTURE.md#the-answering-machine) |
 | **Open your banking app** | Some banking apps won't open while Developer options or debugging is on. Turning JemRec off can hide Developer options too, or switch all debugging off; turning it on puts back what it switched off - away from Wi-Fi too, with *Start without Wi-Fi*. Settings → When JemRec is off. → [more](docs/ARCHITECTURE.md#off-and-debugging-with-it) |
 | **Three looks** | Memo, calm and simple; Deck, a pocket recorder with an LCD and a REC key; Multitrack, a sound editor with a colour for each caller. Each light, dark or as the phone, in Settings → Theme. → [more](docs/ARCHITECTURE.md#three-looks) |
+| **In your language** | English, and Hungarian from 1.19, as the phone is set - or, from Android 13, as you set JemRec alone in Android's App languages. A language JemRec has no translation for gets English; a new one is a single translated file. → [more](docs/ARCHITECTURE.md#languages) |
 
 Recordings are Opus files in the phone's standard `Recordings/JemRec` folder,
 where any file manager or music app can open them - or in a folder you choose.
@@ -656,6 +657,21 @@ marks - a message, kept, who a messenger call was with - inside the file.
 </details>
 
 <details>
+<summary><b>Is JemRec in my language?</b></summary>
+
+<br>
+
+In English and, from 1.19, Hungarian: the screens, the notifications and
+what TalkBack says, in the phone's language, or from Android 13 in the one you
+set for JemRec in Android's settings (App languages). Any other language gets
+English. Diagnostics' contents - the self-test and the reports for GitHub -
+stay English, so a report reads the same from any phone. The website and the
+manual are English. Another language is one translated file: how, in
+[Developing JemRec](docs/DEVELOPMENT.md#adding-a-language).
+
+</details>
+
+<details>
 <summary><b>Is a call kept if my phone dies in the middle of it?</b></summary>
 
 <br>
@@ -795,7 +811,7 @@ Build with **JDK 21** (exactly - the daemon's bytes depend on it) and an Android
 SDK with platforms 37.1 and 36 and build-tools 36.0.0:
 
     ./gradlew assembleDebug     # build
-    ./gradlew test              # 3840 tests, screenshots of the screens included
+    ./gradlew test              # 3882 tests, screenshots of the screens included
 
 | | |
 | --- | --- |

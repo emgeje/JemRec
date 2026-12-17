@@ -1,5 +1,8 @@
 package com.jemcik.jemrec.capture
 
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
+
 /**
  * What the call service's own notification says (CallMonitorService), from
  * what the service knows at that moment. Pure.
@@ -29,8 +32,8 @@ internal object CallNotice {
     )
 
     data class Notice(
-        val title: String,
-        val text: String,
+        @get:StringRes val title: Int,
+        @get:StringRes val text: Int,
         /** Shown after Android's ten seconds, if still up, rather than at once. */
         val deferred: Boolean,
         /** The ticket Talk to them and Hang up carry; no buttons without one. */
@@ -68,18 +71,18 @@ internal object CallNotice {
         // says what it is doing about THIS call. "Recording call" while it
         // records; "Call in progress" in the gap before recording starts.
         val (title, text) = when {
-            warningWake -> "Checking JemRec" to "Making sure it keeps running"
-            cableOnly -> "Checking the recorder" to "A USB cable went in or came out"
-            ticket != null && s.testing -> "Testing the answering machine" to "Your greeting is playing to the caller"
-            ticket != null -> "Taking a message" to "Your greeting is playing; your microphone is muted"
+            warningWake -> R.string.notice_checking_jemrec to R.string.notice_checking_jemrec_text
+            cableOnly -> R.string.notice_checking_recorder to R.string.notice_checking_recorder_text
+            ticket != null && s.testing -> R.string.notice_testing_machine to R.string.notice_testing_machine_text
+            ticket != null -> R.string.notice_taking_message to R.string.notice_taking_message_text
             s.recording && s.stopped == Stopped.TRYING ->
-                "Recording stopped" to "Trying again - this part of the call is not recorded"
+                R.string.notice_stopped to R.string.notice_stopped_trying_text
             s.recording && s.stopped == Stopped.FOR_GOOD ->
-                "Recording stopped" to "The rest of this call is not recorded"
-            s.recording -> "Recording call" to "Saving this call"
-            record != null -> "Not recording this call" to "Tap Record to record it from now on"
-            s.notRecording -> "Not recording this call" to "Tap to see why"
-            else -> "Call in progress" to "JemRec is handling this call"
+                R.string.notice_stopped to R.string.notice_stopped_for_good_text
+            s.recording -> R.string.notice_recording to R.string.notice_recording_text
+            record != null -> R.string.notice_not_recording to R.string.notice_not_recording_record
+            s.notRecording -> R.string.notice_not_recording to R.string.notice_not_recording_why
+            else -> R.string.notice_in_progress to R.string.notice_in_progress_text
         }
         return Notice(title, text, deferred = cableOnly || warningWake, buttonTicket = ticket, recordTicket = record)
     }

@@ -939,7 +939,7 @@ class RecordingSaverTest {
     @Test fun aRecorderThatCannotBeReachedKeepsItsCopy() {
         fakes.unreachable = true
         val file = recfile()
-        assertEquals(Outcome.Failed("The recorder could not be reached."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_unreachable), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(logged("save: cannot reach the daemon for $file, will retry"))
     }
@@ -1008,7 +1008,7 @@ class RecordingSaverTest {
         fakes.lengthFirst = false
         val file = recfile()
         fakes.files[file] = stream(10, tail = { outOfStep() })
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertEquals(fakes.opened, fakes.abandoned)
         assertTrue(fakes.published.isEmpty())
@@ -1026,7 +1026,7 @@ class RecordingSaverTest {
         fakes.files[file] = whole
         // 8 bytes of length, then all but the last packet and a half.
         fakes.cutAfter = 8 + whole.size - 20
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(fakes.published.isEmpty())
         assertEquals(fakes.opened, fakes.abandoned)
@@ -1041,7 +1041,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         fakes.cutAfter = 5
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
     }
 
@@ -1049,7 +1049,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         fakes.cutAfter = 8 + 4
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
     }
 
@@ -1065,7 +1065,7 @@ class RecordingSaverTest {
             val file = recfile(at = t + cut * 60_000L)
             fakes.files[file] = stream(10)
             fakes.cutAfter = cut
-            assertEquals("cut after $cut", Outcome.Failed("Something went wrong while saving it."), save(file))
+            assertEquals("cut after $cut", Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
             assertTrue(fakes.deleted.isEmpty())
             fakes.files.remove(file)
         }
@@ -1079,7 +1079,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         fakes.cutAfter = 0
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
     }
 
@@ -1364,10 +1364,10 @@ class RecordingSaverTest {
         val file = recfile()
         val manager = context.getSystemService(NotificationManager::class.java)
         runBlocking {
-            AfterSave.react(context, Outcome.Failed("Is the storage full?"), file, true, AfterSave.Collector.HANG_UP) {
+            AfterSave.react(context, Outcome.Failed(com.jemcik.jemrec.R.string.save_unreachable), file, true, AfterSave.Collector.HANG_UP) {
                 AfterCall.postNotRecorded(context, it)
             }
-            AfterSave.react(context, Outcome.Failed("x"), recfile(at = t - 600_000), true, AfterSave.Collector.PART_LATER) {}
+            AfterSave.react(context, Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), recfile(at = t - 600_000), true, AfterSave.Collector.PART_LATER) {}
         }
         assertNotNull(shadowOf(manager).getNotification(31))
         fakes.listing = listOf(file)
@@ -1447,7 +1447,7 @@ class RecordingSaverTest {
         fakes.nowhere = true
         val file = recfile()
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("There was nowhere to save it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_nowhere), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(announced.isEmpty())
     }
@@ -1466,7 +1466,7 @@ class RecordingSaverTest {
         fakes.writerFails = true
         val file = recfile()
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertEquals(fakes.opened, fakes.abandoned)
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(workFiles().isEmpty())
@@ -1524,7 +1524,7 @@ class RecordingSaverTest {
         fakes.finishes = false
         val file = recfile()
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("The recording could not be written. Is the storage full?"), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_not_written), save(file))
         assertEquals(fakes.opened, fakes.abandoned)
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(logged("save: a file from $file could not be finished; keeping the daemon's copy"))
@@ -1535,7 +1535,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.unwritable = setOf(dateName(t, true))
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("The recording could not be written. Is the storage full?"), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_not_written), save(file))
         assertTrue(logged("save: a file from $file could not be copied into place"))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(workFiles().isEmpty())
@@ -1545,7 +1545,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.unpublishable = setOf(dateName(t, true))
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("The recording could not be written."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_unpublished), save(file))
         assertEquals(listOf(dateName(t, true)), fakes.abandoned)
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(logged("save: a file from $file could not be published"))
@@ -1791,7 +1791,7 @@ class RecordingSaverTest {
             // Tells that post nothing: Android not listing the alert yet.
             AfterSave.reactToCall(
                 context,
-                listOf(Triple(part, true, Outcome.Failed("x")), Triple(own, true, Outcome.Failed("y"))),
+                listOf(Triple(part, true, Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off)), Triple(own, true, Outcome.Failed(com.jemcik.jemrec.R.string.save_unreachable))),
                 own, AfterSave.Collector.HANG_UP, {}, partTell = {},
             )
         }
@@ -1865,7 +1865,7 @@ class RecordingSaverTest {
         val whole = stream(50, tail = { writeLong(7); writeInt(Int.MAX_VALUE); write(ByteArray(300) { 5 }) })
         fakes.files[file] = whole
         fakes.cutAfter = 8 + whole.size - 100
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(fakes.published.isEmpty())
     }

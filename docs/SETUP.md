@@ -706,6 +706,15 @@ side, the header becomes a panel at the left - the chips and search in it, with
 their names, the tabs at its foot - and the list beside it takes the full
 height.
 
+## Languages
+
+JemRec speaks **English** and, from 1.19, **Hungarian**: its screens,
+notifications and what TalkBack says. It follows the phone's language; from
+Android 13 you can set JemRec's own in Android's settings, under **App
+languages**, and leave the phone as it is. A language JemRec has no translation
+for gets English. Diagnostics' contents - the self-test and the reports for
+GitHub - stay English, so a report reads the same from any phone.
+
 ## Turning JemRec off
 
 The record button in the header - Memo's round button, Deck's REC key,

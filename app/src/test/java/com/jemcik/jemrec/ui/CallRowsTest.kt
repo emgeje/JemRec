@@ -32,7 +32,7 @@ class CallRowsTest {
     @Test fun aRecordedCallsRowIsTheCallsOwn() {
         // Call waiting: B came in during A's recording, and shares it.
         val a = Recording(
-            name = "20261021_160200_in.ogg", uri = uri, whenLabel = "", incoming = true,
+            name = "20261021_160200_in.ogg", uri = uri, whenMillis = 0L, incoming = true,
             durationLabel = "4:12", sizeLabel = "1.2 MB", caller = "Olivia Bennett", callerFavorite = true,
         )
         val b = call(Kind.OUTGOING, label = "Marcus Chen", at = a.startedAtMillis!! + 60_000, recording = a)
@@ -51,7 +51,7 @@ class CallRowsTest {
         try {
             java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"))
             assertEquals("1:05", clock(65_000))
-            assertEquals("3:12 · Recording was off", outcomeWords(call(Kind.INCOMING).copy(seconds = 192, status = Status.RECORDING_OFF)))
+            assertEquals("3:12 · Recording was off", outcomeWords(call(Kind.INCOMING).copy(seconds = 192, status = Status.RECORDING_OFF), com.jemcik.jemrec.XmlWords.english))
         } finally {
             java.util.Locale.setDefault(before)
         }

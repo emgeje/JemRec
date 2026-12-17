@@ -1,6 +1,8 @@
 package com.jemcik.jemrec.ui
 
 import android.app.Application
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingMarks
 import com.jemcik.jemrec.recordings.RecordingTags
@@ -27,6 +29,7 @@ internal class RecordingsList(
     private val reading: Reading,
     private val playback: Playback,
     private val trash: TrashActions,
+    private val words: () -> Words,
 ) {
     fun setQuery(query: String) = state.update { current ->
         // Searching stays live during selection now, so a query can narrow the
@@ -35,7 +38,7 @@ internal class RecordingsList(
         // later delete acts on names, and would otherwise take a row the user
         // can no longer see. Widening the query keeps everything, as it should.
         val next = current.copy(recordingsNarrowing = current.recordingsNarrowing.copy(query = query))
-        next.copy(selected = stillShown(next))
+        next.copy(selected = stillShown(next, words()))
     }
 
     /** A chip of the Recordings tab tapped. Leaves a selection to the rows
@@ -44,7 +47,7 @@ internal class RecordingsList(
      *  has stopped showing - only the sources' chip made sure of that. */
     fun tapRecordingsChip(chip: ListChip) = state.update { current ->
         val next = current.copy(recordingsNarrowing = current.recordingsNarrowing.tapped(chip))
-        next.copy(selected = stillShown(next))
+        next.copy(selected = stillShown(next, words()))
     }
 
     /** The narrowing line's Show all: every chip off, the search folded away
@@ -149,7 +152,7 @@ internal class RecordingsList(
     fun selectAllVisible() = state.update { current ->
         // "All visible" means all that pass the search and preset - the same
         // rows the list is showing - not every recording on disk.
-        val visible = filterRecordings(current.recordings, current.recordingsNarrowing).take(current.visibleCount)
+        val visible = filterRecordings(current.recordings, current.recordingsNarrowing, words()).take(current.visibleCount)
         current.copy(selected = visible.map { it.name }.toSet())
     }
 
@@ -202,8 +205,8 @@ internal class RecordingsList(
                 trash.report(
                     still.size,
                     result,
-                    done = { "moved $it to Recently deleted" },
-                    couldNot = { "could not move $it" },
+                    done = TrashActions.Counted({ "moved $it to Recently deleted" }, R.plurals.said_moved_to_trash),
+                    couldNot = TrashActions.Counted({ "could not move $it" }, R.plurals.said_could_not_move),
                     leaving = true,
                 )
                 state.update { it.copy(selecting = false, selected = emptySet()) }

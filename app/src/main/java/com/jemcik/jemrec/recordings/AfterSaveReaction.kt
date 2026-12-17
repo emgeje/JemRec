@@ -27,7 +27,7 @@ internal suspend fun AfterSave.react(
     by: AfterSave.Collector,
     alertUp: Boolean = false,
     call: List<Outcome.Saved>? = null,
-    tell: (String) -> Unit,
+    tell: (Int) -> Unit,
 ): Boolean {
     val row = row(kindOf(outcome), by)
     if (row.failing == AfterSave.Failing.CLEAR) RecordingSaver.noLongerFailing(context, recfile)
@@ -91,9 +91,9 @@ internal suspend fun AfterSave.reactToCall(
     outcomes: List<Triple<String, Boolean, Outcome>>,
     own: String?,
     by: AfterSave.Collector,
-    tell: (String) -> Unit,
+    tell: (Int) -> Unit,
     partBy: AfterSave.Collector = AfterSave.Collector.PART,
-    partTell: (String) -> Unit = {},
+    partTell: (Int) -> Unit = {},
 ) {
     if (outcomes.isEmpty()) return
     val told = AfterSave.toldOf(

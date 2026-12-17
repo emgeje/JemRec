@@ -4,15 +4,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.words
 
 /** A choice's name: the row in Settings shows it as the setting's value, the
  *  screen as the choice - one wording, so the two cannot drift. */
-internal fun offModeTitle(mode: OffMode): String = when (mode) {
-    OffMode.KEEP_DEBUGGING -> "Keep debugging on"
-    OffMode.HIDE_DEVELOPER_OPTIONS -> "Hide Developer options"
-    OffMode.ALL_DEBUGGING_OFF -> "Turn all debugging off"
-}
+internal fun offModeTitle(mode: OffMode, words: Words): String = words.get(
+    when (mode) {
+        OffMode.KEEP_DEBUGGING -> R.string.off_keep_debugging
+        OffMode.HIDE_DEVELOPER_OPTIONS -> R.string.off_hide_developer_options
+        OffMode.ALL_DEBUGGING_OFF -> R.string.off_all_debugging
+    },
+)
 
 /**
  * Each choice's two facts, worded the same way for all three so they read
@@ -29,19 +34,23 @@ internal fun offModeTitle(mode: OffMode): String = when (mode) {
  * took it to four lines at 360 dp, past Material's three (SettingsLinesTest):
  * turning off away from Wi-Fi asks first, and says so (TurnOffAwayFromWifiDialog).
  */
-internal fun offModeLines(mode: OffMode, portSet: Boolean): List<Pair<String, String>> = when (mode) {
-    OffMode.KEEP_DEBUGGING -> listOf(
-        "Switches off:" to "nothing else",
-        "Back on:" to "instantly, anywhere",
-    )
-    OffMode.HIDE_DEVELOPER_OPTIONS -> listOf(
-        "Switches off:" to "Developer options",
-        "Back on:" to "instantly, anywhere",
-    )
-    OffMode.ALL_DEBUGGING_OFF -> listOf(
-        "Switches off:" to "Developer options, USB debugging",
-        "Back on:" to "${if (portSet) "anywhere" else "needs Wi-Fi"}, about 15 s",
-    )
+internal fun offModeLines(mode: OffMode, portSet: Boolean, words: Words): List<Pair<String, String>> {
+    val off = words.get(R.string.off_switches_off)
+    val back = words.get(R.string.off_back_on)
+    return when (mode) {
+        OffMode.KEEP_DEBUGGING -> listOf(
+            off to words.get(R.string.off_nothing_else),
+            back to words.get(R.string.off_back_instantly),
+        )
+        OffMode.HIDE_DEVELOPER_OPTIONS -> listOf(
+            off to words.get(R.string.off_developer_options),
+            back to words.get(R.string.off_back_instantly),
+        )
+        OffMode.ALL_DEBUGGING_OFF -> listOf(
+            off to words.get(R.string.off_developer_options_usb),
+            back to words.get(if (portSet) R.string.off_back_anywhere_slow else R.string.off_back_wifi),
+        )
+    }
 }
 
 /**
@@ -52,6 +61,7 @@ internal fun offModeLines(mode: OffMode, portSet: Boolean): List<Pair<String, St
  */
 @Composable
 fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier) {
+    val words = words()
     Column(modifier) {
         // One group to TalkBack, as the choice dialogs' radios are: it then
         // says "1 of 3" with each, so they are heard as one choice.
@@ -60,16 +70,16 @@ fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifi
                 OffMode.entries.forEach { mode ->
                     row(mode) {
                         ChoiceRow(
-                            title = offModeTitle(mode),
+                            title = offModeTitle(mode, words),
                             selected = mode == state.offMode,
                             onSelect = { vm.setOffMode(mode) },
-                            lines = offModeLines(mode, state.portSet),
+                            lines = offModeLines(mode, state.portSet, words),
                         )
                     }
                 }
             }
         }
-        SettingsFooter(*whenOffFooter(state).toTypedArray())
+        SettingsFooter(*whenOffFooter(state, words).toTypedArray())
     }
 }
 
@@ -85,27 +95,22 @@ fun WhenOffScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifi
  * names it. The choice applies at the next off: On puts back what the last
  * off switched off, whatever this says by then.
  */
-internal fun whenOffFooter(state: UiState): List<String> = listOfNotNull(
-    "Some banking apps won't open while Developer options or debugging is on. Try " +
-        "Hide Developer options first; if your bank still refuses, Turn all " +
-        "debugging off. Turning JemRec back on switches back on what it switched off.",
-    "Wireless debugging is off while JemRec runs: JemRec switches it on only for " +
-        "the few seconds it takes to start its recorder. If you switch it on " +
-        "yourself, the last two choices switch it off too.",
+internal fun whenOffFooter(state: UiState, words: Words): List<String> = listOfNotNull(
+    words.get(R.string.off_footer_banks),
+    words.get(R.string.off_footer_wireless),
     when {
         // Not "is open": with all debugging off adbd is stopped, and nothing
         // listens until On (as the Settings summary says). Someone else's
         // port first: open until a restart whatever the switch says.
         state.portSet && (!state.portOurs || !state.startWithoutWifi) ->
-            "${portWords(state.portNumber).replaceFirstChar { it.uppercase() }} stays open until the phone " +
-                "restarts - while JemRec is off too, unless Turn all debugging off goes with it."
+            words.get(R.string.off_footer_port_open, portWords(state.portNumber, words)).replaceFirstChar { it.uppercase() }
         state.startWithoutWifi ->
-            "With Start without Wi-Fi on, ${state.portNumber?.let { portWords(it) } ?: "JemRec's debugging port"} " +
-                "stays open while JemRec is off, unless Turn all debugging off goes with it."
+            words.get(
+                R.string.off_footer_start_without_wifi,
+                state.portNumber?.let { portWords(it, words) } ?: words.get(R.string.port_jemrecs),
+            )
         else ->
-            "To turn back on away from Wi-Fi after Turn all debugging off, switch on " +
-                "Start without Wi-Fi in Settings, under Debugging."
+            words.get(R.string.off_footer_away_from_wifi)
     },
-    "JemRec is off now, so a new choice applies the next time you turn it off."
-        .takeIf { !state.enabled },
+    words.get(R.string.off_footer_off_now).takeIf { !state.enabled },
 )

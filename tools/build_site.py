@@ -2284,6 +2284,15 @@ SETUP = [
           "panel at the left - the chips and search in it, with their names, the "
           "tabs at its foot - and the list beside it takes the full height."),
 
+    ("h2", "Languages"),
+    ("p", "JemRec speaks **English** and, from 1.19, **Hungarian**: its screens, "
+          "notifications and what TalkBack says. It follows the phone's "
+          "language; from Android 13 you can set JemRec's own in Android's "
+          "settings, under **App languages**, and leave the phone as it is. "
+          "A language JemRec has no translation for gets English. Diagnostics' "
+          "contents - the self-test and the reports for GitHub - stay English, "
+          "so a report reads the same from any phone."),
+
     ("h2", "Turning JemRec off"),
     ("p", "The record button in the header - Memo's round button, Deck's REC "
           "key, Multitrack's armed button - is the on/off control for the whole "
@@ -2930,6 +2939,22 @@ _STEP = re.compile(r"Step (\d+) — (.*)")
 
 
 @functools.cache
+def app_strings() -> dict:
+    """The app's English strings by name (res/values/strings.xml), as aapt2
+    reads them: since 1.19 the screens' words live there, not in the code,
+    which names them by id (R.string.name)."""
+    import xml.etree.ElementTree as ElementTree
+    root = ElementTree.parse(ROOT / "app/src/main/res/values/strings.xml").getroot()
+    out = {}
+    for node in root.iter("string"):
+        text = re.sub(r"\s+", " ", "".join(node.itertext())).strip()
+        if len(text) >= 2 and text[0] == text[-1] == '"':
+            text = text[1:-1]
+        out[node.get("name")] = re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), text)
+    return out
+
+
+@functools.cache
 def header_words() -> dict:
     """Each look's home header, in the app's own words: the state
     (RecorderStatus) and the line under it (Instruction), read from the three
@@ -2946,7 +2971,7 @@ def header_words() -> dict:
     # (HeaderFacts.kt), which Memo draws in its primary colour.
     facts = (ui / "HeaderFacts.kt").read_text()
     enum = facts[facts.index("enum class Instruction"):]
-    out["taps"] = set(re.findall(r'^\s*(\w+)\("[^"]+"[,)]', enum[:enum.index("}")], re.M))
+    out["taps"] = set(re.findall(r'^\s*(\w+)\(R\.string\.\w+[,)]', enum[:enum.index("}")], re.M))
     # The ones that mean Ask first cannot ask (Instruction.cannotAsk), which
     # Multitrack words apart: read here, so a new one cannot drift.
     out["cannot_ask"] = set(re.findall(r'^\s*(\w+)\([^)]*cannotAsk = true', enum[:enum.index("}")], re.M))
@@ -2956,15 +2981,17 @@ def header_words() -> dict:
                        ("multitrack", "MultitrackHeader.kt")):
         words: dict = {}
         text = (ui / file).read_text()
-        for key, word in re.findall(r'(?:RecorderStatus|Instruction)\.(\w+) -> "([^"]+)"', text):
-            words.setdefault(key, html.escape(word, quote=False))
+        for key, name in re.findall(r'(?:RecorderStatus|Instruction)\.(\w+) -> R\.string\.(\w+)', text):
+            words.setdefault(key, html.escape(app_strings()[name], quote=False))
         # A look that names Ask first unable to ask apart from a recorder down
         # (MultitrackHeader.multitrackWord):
-        # `RecorderStatus.CANNOT -> if (instruction?.cannotAsk == true) "CAN'T ASK" else "NO LINK"`.
-        both = re.search(r'RecorderStatus\.CANNOT -> if \(instruction\?\.cannotAsk == true\) "([^"]+)" else "([^"]+)"', text)
+        # `RecorderStatus.CANNOT -> if (instruction?.cannotAsk == true) R.string.multitrack_cannot_ask
+        # else R.string.multitrack_no_link`.
+        both = re.search(r'RecorderStatus\.CANNOT -> if \(instruction\?\.cannotAsk == true\) R\.string\.(\w+) '
+                         r'else R\.string\.(\w+)', text)
         if both:
-            words["CANNOT_ASK"] = html.escape(both.group(1), quote=False)
-            words["CANNOT"] = html.escape(both.group(2), quote=False)
+            words["CANNOT_ASK"] = html.escape(app_strings()[both.group(1)], quote=False)
+            words["CANNOT"] = html.escape(app_strings()[both.group(2)], quote=False)
         assert want <= set(words), f"{file}: no words for {sorted(want - set(words))}"
         out[look] = words
     return out
@@ -3673,6 +3700,11 @@ FEATURES = [
      "Multitrack, a sound editor with a colour for each caller. Each light, dark "
      "or as the phone, in Settings &rarr; Theme.",
      "three-looks"),
+    ("In your language",
+     "English, and Hungarian from 1.19, as the phone is set &mdash; or, from "
+     "Android 13, as you set JemRec alone in Android&rsquo;s App languages. "
+     "A language JemRec has no translation for gets English.",
+     "languages"),
     ("Open your banking app",
      "Some banking apps won&rsquo;t open while Developer options or debugging "
      "is on. Turning JemRec off can hide Developer options too, or switch all "
@@ -4069,7 +4101,7 @@ FEATURE_ROWS = [
      ["Play, keep, clean up", "Name files your way"]),
     (shade, ["Hear about problems"]),
     (lambda: crop("answering", "The answering machine&rsquo;s settings"), ["Answering machine"]),
-    (trio, ["Three looks"]),
+    (trio, ["Three looks", "In your language"]),
     (lambda: crop("whenoff", "When JemRec is off: its three choices"), ["Open your banking app"]),
 ]
 

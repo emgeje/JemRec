@@ -141,6 +141,13 @@ android {
 
     buildFeatures { compose = true }
 
+    // The languages the app speaks, for Android 13's per-app language
+    // (Settings > Apps > JemRec > Language). AGP writes the locale config
+    // from the app's own values-* folders, and the default one's language
+    // from res/resources.properties; without this, Android offers no choice.
+    // https://developer.android.com/guide/topics/resources/app-languages
+    androidResources { generateLocaleConfig = true }
+
     // Lint as a gate, not noise. Until 0.21 it ran on every build with its
     // warnings ignored - 108 of them, nobody reading. Now every warning is an
     // error, and there is no baseline of old ones left to hide behind: all
@@ -163,6 +170,17 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+
+    // Every language in every install. The log and the reports copied for
+    // GitHub stay English whatever language JemRec is in (Context.englishWords,
+    // 1.19), so the English strings must be there beside the user's own. JemRec
+    // ships APKs, not bundles; this keeps a bundle, if one is ever built, from
+    // splitting them out (lint's AppBundleLocaleChanges).
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     // Package every native library exactly as its Maven artifact ships it.
@@ -375,6 +393,10 @@ dependencies {
     // release APK - and F-Droid's reproducible build of it - is untouched;
     // no Gradle plugin either, so a release build resolves nothing new.
     testImplementation("org.robolectric:robolectric:4.18.1")
+    // CLDR's plural rules, as Android's getQuantityString applies them: the
+    // tests' own reading of the strings files (XmlWords) picks a plural's
+    // form by them in every language. The version Robolectric brings.
+    testImplementation("com.ibm.icu:icu4j:79.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.79.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.79.0")
     testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))

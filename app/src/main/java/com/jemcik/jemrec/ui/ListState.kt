@@ -1,5 +1,7 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.Words
+
 /*
  * Small decisions about the recordings list, kept out of the ViewModel so
  * they can be tested (ListStateTest). Each acted on the wrong rows once.
@@ -21,9 +23,9 @@ internal fun picked(selected: Set<String>, shown: List<String>): Picked = when {
  *  left the visible list (unstarred under Favourites, kept no longer under
  *  Kept) must leave the selection too, or "Delete 3" takes rows the
  *  user cannot see. */
-internal fun stillShown(state: UiState): Set<String> {
+internal fun stillShown(state: UiState, words: Words): Set<String> {
     if (state.selected.isEmpty()) return state.selected
-    val shown = filterRecordings(state.recordings, state.recordingsNarrowing).map { it.name }.toSet()
+    val shown = filterRecordings(state.recordings, state.recordingsNarrowing, words).map { it.name }.toSet()
     return state.selected intersect shown
 }
 
@@ -40,9 +42,9 @@ internal fun UiState.revealed(): UiState = copy(
  *  (UiState.reveal): from a list left scrolled down, a notification's Play
  *  played a recording whose player was off the screen, and one past the
  *  window had no row drawn at all. */
-internal fun UiState.revealing(name: String): UiState {
+internal fun UiState.revealing(name: String, words: Words): UiState {
     val all = revealed()
-    val at = filterRecordings(all.recordings, all.recordingsNarrowing).indexOfFirst { it.name == name }
+    val at = filterRecordings(all.recordings, all.recordingsNarrowing, words).indexOfFirst { it.name == name }
     if (at < 0) return all
     return all.copy(visibleCount = maxOf(all.visibleCount, (at / PAGE + 1) * PAGE), reveal = name)
 }

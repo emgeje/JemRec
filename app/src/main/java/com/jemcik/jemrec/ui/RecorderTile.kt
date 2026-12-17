@@ -10,6 +10,7 @@ import android.service.quicksettings.TileService
 import androidx.core.content.edit
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.TurnOffQuestionActivity
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.RecorderSwitch
@@ -119,16 +120,20 @@ class RecorderTile : TileService() {
         val tile = qsTile ?: return
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = "JemRec"
-        tile.subtitle = when {
-            on -> "Recording calls"
-            debuggingOff -> "Off, debugging off"
-            else -> "Off"
-        }
-        tile.contentDescription = when {
-            on -> "JemRec, recording calls"
-            debuggingOff -> "JemRec, off, with debugging off"
-            else -> "JemRec, off"
-        }
+        tile.subtitle = getString(
+            when {
+                on -> R.string.tile_on
+                debuggingOff -> R.string.tile_off_debugging_off
+                else -> R.string.tile_off
+            },
+        )
+        tile.contentDescription = getString(
+            when {
+                on -> R.string.tile_said_on
+                debuggingOff -> R.string.tile_said_off_debugging_off
+                else -> R.string.tile_said_off
+            },
+        )
         tile.updateTile()
     }
 

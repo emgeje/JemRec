@@ -14,13 +14,13 @@ class CallNoticeTest {
         testing = false, checkingRecorder = false, warningOnly = false,
     )
 
-    private val call = Notice("Call in progress", "JemRec is handling this call", false, null)
-    private val recording = Notice("Recording call", "Saving this call", false, null)
-    private val notRecording = Notice("Not recording this call", "Tap to see why", false, null)
-    private val message = Notice("Taking a message", "Your greeting is playing; your microphone is muted", false, "t")
-    private val test = Notice("Testing the answering machine", "Your greeting is playing to the caller", false, "t")
-    private val cable = Notice("Checking the recorder", "A USB cable went in or came out", true, null)
-    private val warning = Notice("Checking JemRec", "Making sure it keeps running", true, null)
+    private val call = Notice(com.jemcik.jemrec.R.string.notice_in_progress, com.jemcik.jemrec.R.string.notice_in_progress_text, false, null)
+    private val recording = Notice(com.jemcik.jemrec.R.string.notice_recording, com.jemcik.jemrec.R.string.notice_recording_text, false, null)
+    private val notRecording = Notice(com.jemcik.jemrec.R.string.notice_not_recording, com.jemcik.jemrec.R.string.notice_not_recording_why, false, null)
+    private val message = Notice(com.jemcik.jemrec.R.string.notice_taking_message, com.jemcik.jemrec.R.string.notice_taking_message_text, false, "t")
+    private val test = Notice(com.jemcik.jemrec.R.string.notice_testing_machine, com.jemcik.jemrec.R.string.notice_testing_machine_text, false, "t")
+    private val cable = Notice(com.jemcik.jemrec.R.string.notice_checking_recorder, com.jemcik.jemrec.R.string.notice_checking_recorder_text, true, null)
+    private val warning = Notice(com.jemcik.jemrec.R.string.notice_checking_jemrec, com.jemcik.jemrec.R.string.notice_checking_jemrec_text, true, null)
 
     @Test fun eachOnItsOwn() {
         assertEquals(call, CallNotice.of(idle))
@@ -37,8 +37,8 @@ class CallNoticeTest {
 
     @Test fun aNoticeReadsOutAsItIs() {
         val notice = CallNotice.of(idle.copy(messageTicket = "t"))
-        assertEquals("Taking a message", notice.title)
-        assertEquals("Your greeting is playing; your microphone is muted", notice.text)
+        assertEquals(com.jemcik.jemrec.R.string.notice_taking_message, notice.title)
+        assertEquals(com.jemcik.jemrec.R.string.notice_taking_message_text, notice.text)
         assertEquals(false, notice.deferred)
         assertEquals("t", notice.buttonTicket)
         assertEquals(true, CallNotice.of(idle.copy(checkingRecorder = true)).deferred)
@@ -46,11 +46,11 @@ class CallNoticeTest {
 
     @Test fun aRecordingStoppedMidCallSaysSoAndWhetherItIsTriedAgain() {
         val trying = CallNotice.of(idle.copy(callUp = true, recording = true, stopped = CallNotice.Stopped.TRYING))
-        assertEquals("Recording stopped", trying.title)
-        assertEquals("Trying again - this part of the call is not recorded", trying.text)
+        assertEquals(com.jemcik.jemrec.R.string.notice_stopped, trying.title)
+        assertEquals(com.jemcik.jemrec.R.string.notice_stopped_trying_text, trying.text)
         val forGood = CallNotice.of(idle.copy(callUp = true, recording = true, stopped = CallNotice.Stopped.FOR_GOOD))
-        assertEquals("Recording stopped", forGood.title)
-        assertEquals("The rest of this call is not recorded", forGood.text)
+        assertEquals(com.jemcik.jemrec.R.string.notice_stopped, forGood.title)
+        assertEquals(com.jemcik.jemrec.R.string.notice_stopped_for_good_text, forGood.text)
         assertFalse(forGood.deferred)
         // A message's notice keeps its buttons over it: the machine hangs up.
         assertEquals(message, CallNotice.of(idle.copy(messageTicket = "t", recording = true, stopped = CallNotice.Stopped.TRYING)))
@@ -66,7 +66,7 @@ class CallNoticeTest {
     @Test fun aCallNotRecordedInAskFirstSaysSoAndOffersRecord() {
         val asking = idle.copy(callUp = true, recordTicket = "r")
         assertEquals(
-            Notice("Not recording this call", "Tap Record to record it from now on", false, null, "r"),
+            Notice(com.jemcik.jemrec.R.string.notice_not_recording, com.jemcik.jemrec.R.string.notice_not_recording_record, false, null, "r"),
             CallNotice.of(asking),
         )
         // Recorded, or a message taken: nothing to offer, whatever ticket is live.
@@ -87,7 +87,7 @@ class CallNoticeTest {
         }
         // A cable watch's notice comes before the warning's.
         assertEquals(cable, CallNotice.of(idle.copy(checkingRecorder = true, warningOnly = true)))
-        // And both before a failed save's "Not recording this call".
+        // And both before a failed save's com.jemcik.jemrec.R.string.notice_not_recording.
         assertEquals(warning, CallNotice.of(idle.copy(warningOnly = true, notRecording = true)))
         assertEquals(cable, CallNotice.of(idle.copy(checkingRecorder = true, notRecording = true)))
     }

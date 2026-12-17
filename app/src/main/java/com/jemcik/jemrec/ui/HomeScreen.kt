@@ -40,6 +40,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.NotificationHealth
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.capture.AudioAccess
@@ -55,6 +58,7 @@ import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingStore
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.ui.theme.JemRecColors
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -96,29 +100,21 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = vm::cancelDeleteSelected,
             title = {
-                Text(if (count == 1) "Delete this recording?" else "Delete $count recordings?")
+                Text(pluralStringResource(R.plurals.delete_selected_title, count, count))
             },
             text = {
                 // The count again, in the sentence. A number in a title is
                 // glanced at; a number in the sentence you are agreeing to is
                 // read - and this is the last point at which it can be read.
-                Text(
-                    if (count == 1) {
-                        "It goes to Recently deleted, in Settings, where it can be " +
-                            "restored for ${Trash.DAYS} days."
-                    } else {
-                        "All $count of them go to Recently deleted, in Settings, where " +
-                            "they can be restored for ${Trash.DAYS} days."
-                    }
-                )
+                Text(pluralStringResource(R.plurals.delete_selected_text, count, count, Trash.DAYS))
             },
             confirmButton = {
                 TextButton(
                     onClick = { haptics.confirm(); vm.confirmDeleteSelected() },
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = vm::cancelDeleteSelected) { Text("Cancel") }
+                TextButton(onClick = vm::cancelDeleteSelected) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -132,7 +128,8 @@ fun HomeScreen(
     // times a second.
     val now = LocalNow.current
     val today = dayStamp(now())
-    val filtered = remember(state.recordings, narrowing) { filterRecordings(state.recordings, narrowing) }
+    val words = words()
+    val filtered = remember(state.recordings, narrowing, words) { filterRecordings(state.recordings, narrowing, words) }
     val shown = remember(filtered, state.visibleCount) { filtered.take(state.visibleCount) }
     val days = remember(shown, today) { byDay(shown, now()) { it.startedAtMillis } }
     // A day's count is all of its recordings, not the ones the endless
@@ -290,15 +287,9 @@ fun HomeScreen(
         if (offer) {
             item {
                 NoticeCard(
-                    title = "Show who called",
-                    text = "JemRec can label each recording with the contact's name " +
-                        "and photo, or the number if they are not in your " +
-                        "contacts. That means permission to read your call log, " +
-                        "which holds the name, and your contacts, which hold " +
-                        "the photo. The call log also lets JemRec tell you if a " +
-                        "call ever goes by unrecorded.\n\nNothing else changes, " +
-                        "and you can say no to either.",
-                    action = "Allow",
+                    title = stringResource(R.string.call_log_offer_title),
+                    text = stringResource(R.string.call_log_offer_text),
+                    action = stringResource(R.string.action_allow),
                     onAction = askForCallLog,
                     onNotNow = vm::dismissCallLogOffer,
                 )
@@ -359,13 +350,13 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 Icons.Filled.Close,
-                                contentDescription = "Cancel selection",
+                                contentDescription = stringResource(R.string.selection_cancel),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         Text(
-                            if (state.selected.isEmpty()) "Select recordings"
-                            else "${state.selected.size} selected",
+                            if (state.selected.isEmpty()) stringResource(R.string.selection_none)
+                            else pluralStringResource(R.plurals.selection_count, state.selected.size, state.selected.size),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             // One line in the bar's fixed height, as an app
@@ -379,6 +370,7 @@ fun HomeScreen(
                         // it says what tapping will do and reports what is
                         // already picked, which an icon cannot.
                         val picked = picked(state.selected, shown.map { it.name })
+                        val selectAll = stringResource(R.string.selection_all)
                         TriStateCheckbox(
                             state = when (picked) {
                                 Picked.NONE -> ToggleableState.Off
@@ -395,7 +387,7 @@ fun HomeScreen(
                             // process ended go (review, 2026-11-18).
                             enabled = !state.listUnread,
                             // Its name, which a checkbox alone does not say.
-                            modifier = Modifier.semantics { contentDescription = "Select all" },
+                            modifier = Modifier.semantics { contentDescription = selectAll },
                         )
                         // Hidden with nothing picked. A delete button that
                         // deletes nothing is a question mark on a toolbar whose
@@ -413,7 +405,7 @@ fun HomeScreen(
                             ) {
                                 Icon(
                                     if (allKept) KeepIcons.NotKept else KeepIcons.Kept,
-                                    contentDescription = if (allKept) "Stop keeping selected" else "Keep selected",
+                                    contentDescription = stringResource(if (allKept) R.string.selection_unkeep else R.string.selection_keep),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -423,7 +415,7 @@ fun HomeScreen(
                             ) {
                                 Icon(
                                     Icons.Filled.Delete,
-                                    contentDescription = "Delete selected",
+                                    contentDescription = stringResource(R.string.selection_delete),
                                     tint = JemRecColors.delete,
                                 )
                             }
@@ -465,7 +457,7 @@ fun HomeScreen(
                         )
                     }
                     Text(
-                        "No recordings yet",
+                        stringResource(R.string.recordings_empty),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -479,8 +471,7 @@ fun HomeScreen(
                         // Conditional: on a first install there is nothing from
                         // before, and saying there is would be false.
                         Text(
-                            "If JemRec was installed on this phone before, the calls " +
-                                "it recorded then are still here. " + AudioAccess.askFor,
+                            stringResource(R.string.recordings_empty_reinstalled, stringResource(AudioAccess.askFor)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -490,22 +481,24 @@ fun HomeScreen(
                                 haptics.tap()
                                 audioPermission.launch(AudioAccess.PERMISSIONS)
                             },
-                        ) { Text("Allow") }
+                        ) { Text(stringResource(R.string.action_allow)) }
                     }
                 }
             }
         } else if (shown.isEmpty() && !state.listUnread) {
             item {
                 NoMatches(
-                    if (narrowing.messages) {
-                        "No messages match."
-                    } else if (narrowing.kept) {
-                        "No kept recordings match."
-                    } else if (narrowing.favorites) {
-                        "No starred recordings match."
-                    } else {
-                        "No recordings match your search or filter."
-                    },
+                    stringResource(
+                        if (narrowing.messages) {
+                            R.string.no_matches_messages
+                        } else if (narrowing.kept) {
+                            R.string.no_matches_kept
+                        } else if (narrowing.favorites) {
+                            R.string.no_matches_starred
+                        } else {
+                            R.string.no_matches_recordings
+                        },
+                    ),
                 )
             }
         } else {
@@ -545,7 +538,7 @@ fun HomeScreen(
 @Composable
 private fun SelectTip(onDismiss: () -> Unit) {
     TipCard(
-        "Tap a photo, or press and hold a call, to select recordings",
+        stringResource(R.string.select_tip),
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
         onDismiss = onDismiss,
     )
@@ -588,40 +581,20 @@ private fun NotificationsOffCard(
     onNotNow: () -> Unit,
 ) {
     val (title, text) = when (off) {
-        NotificationHealth.Off.ALL -> "Notifications are off" to when {
-            askFirst && !button ->
-                "Ask first asks whether to record each call in a notification, so while " +
-                    "JemRec's notifications are off, no call is recorded. Nor can it tell " +
-                    "you when something stops it recording."
-            askFirst ->
-                "JemRec still asks with its button over calls, but cannot tell you " +
-                    "anything: not that a call was recorded, and not when something stops " +
-                    "it recording."
-            else ->
-                "JemRec still records your calls, but cannot tell you anything: not that a " +
-                    "call was recorded, and not when something stops it recording."
+        NotificationHealth.Off.ALL -> R.string.notifications_off_title to when {
+            askFirst && !button -> R.string.notifications_off_ask_first
+            askFirst -> R.string.notifications_off_ask_first_button
+            else -> R.string.notifications_off_records
         }
-        NotificationHealth.Off.ASK_FIRST -> "Ask first cannot ask" to
-            "Its question, \"Record this call?\", comes as a notification, and that " +
-            "notification is off in Android's settings - so no call is being recorded."
-        NotificationHealth.Off.ASK_FIRST_QUIET -> "Ask first's question will not pop up" to
-            "\"Record this call?\" is set not to pop up in Android's settings, so during " +
-            "a call it waits in the notification shade, easy to miss - and a call it " +
-            "is not answered for is not recorded."
-        NotificationHealth.Off.ASK_FIRST_BRIEF -> "Ask first's question will not stay up" to
-            "JemRec's full-screen notifications are off in Android's settings, so " +
-            "during a call \"Record this call?\" stays on screen for a minute rather " +
-            "than until you answer it, then waits in the notification shade, easy " +
-            "to miss."
-        NotificationHealth.Off.PROBLEMS -> "Problem alerts are off" to
-            "If a call goes unrecorded, or something stops JemRec recording, it " +
-            "cannot tell you: its \"Recording problems\" notifications are off in " +
-            "Android's settings."
+        NotificationHealth.Off.ASK_FIRST -> R.string.notifications_off_ask_title to R.string.notifications_off_ask_text
+        NotificationHealth.Off.ASK_FIRST_QUIET -> R.string.notifications_quiet_ask_title to R.string.notifications_quiet_ask_text
+        NotificationHealth.Off.ASK_FIRST_BRIEF -> R.string.notifications_brief_ask_title to R.string.notifications_brief_ask_text
+        NotificationHealth.Off.PROBLEMS -> R.string.notifications_problems_title to R.string.notifications_problems_text
     }
     NoticeCard(
-        title = title,
-        text = text,
-        action = "Turn on",
+        title = stringResource(title),
+        text = stringResource(text),
+        action = stringResource(R.string.action_turn_on),
         onAction = onTurnOn,
         onNotNow = if (NotificationHealth.dismissable(off, askFirst && !button)) onNotNow else null,
     )
@@ -634,11 +607,11 @@ private fun NotificationsOffCard(
 @Composable
 private fun BatteryRestrictedCard(askFirst: Boolean, trackingOff: Boolean, onOpen: () -> Unit, onNotNow: () -> Unit) {
     NoticeCard(
-        title = com.jemcik.jemrec.system.BatteryHealth.TITLE,
+        title = stringResource(com.jemcik.jemrec.system.BatteryHealth.TITLE),
         // App info names its page "App battery usage" (Android 17 AVD, whose
         // page has "Allow background usage"), "Battery" before.
-        text = com.jemcik.jemrec.system.BatteryHealth.words(askFirst, trackingOff),
-        action = "Open App info",
+        text = com.jemcik.jemrec.system.BatteryHealth.words(askFirst, trackingOff, words()),
+        action = stringResource(R.string.battery_open_app_info),
         onAction = onOpen,
         onNotNow = if (com.jemcik.jemrec.system.BatteryHealth.dismissable(askFirst)) onNotNow else null,
     )
@@ -650,9 +623,9 @@ private fun BatteryRestrictedCard(askFirst: Boolean, trackingOff: Boolean, onOpe
 @Composable
 internal fun UsbDefaultCard(functions: Long, didNotStay: Boolean, onSet: () -> Unit, onNotNow: () -> Unit) {
     NoticeCard(
-        title = com.jemcik.jemrec.system.UsbDefault.TITLE,
-        text = com.jemcik.jemrec.system.UsbDefault.words(functions, didNotStay),
-        action = com.jemcik.jemrec.system.UsbDefault.ACTION,
+        title = stringResource(com.jemcik.jemrec.system.UsbDefault.TITLE),
+        text = com.jemcik.jemrec.system.UsbDefault.words(functions, didNotStay, words()),
+        action = stringResource(com.jemcik.jemrec.system.UsbDefault.ACTION),
         onAction = onSet,
         onNotNow = onNotNow,
     )
@@ -662,20 +635,19 @@ internal fun UsbDefaultCard(functions: Long, didNotStay: Boolean, onSet: () -> U
  *  calls go, what is missing from the list, and the two ways on. */
 @Composable
 private fun FolderLostCard(state: UiState, choose: () -> Unit, useStandard: () -> Unit) {
-    val honor = if (state.fileNames == FileNames.Format.HONOR) {
-        " Honor's Phone app plays only recordings in Sounds/CallRecord."
-    } else {
-        ""
-    }
+    val lost = stringResource(
+        R.string.folder_lost_text,
+        RecordingStore.chosenWords(state.folder, words()),
+        stringResource(com.jemcik.jemrec.recordings.FolderAccess.WHY_LOST),
+    )
+    val honor = stringResource(R.string.folder_lost_honor)
     NoticeCard(
-        title = "Your recordings folder cannot be reached",
-        text = "JemRec can no longer reach ${RecordingStore.chosenWords(state.folder)} - " +
-            "${com.jemcik.jemrec.recordings.FolderAccess.WHY_LOST}. New recordings go to the standard " +
-            "Recordings folder until you choose it again, and the ones in it do not show here.$honor",
-        action = "Choose again",
+        title = stringResource(R.string.folder_lost_title),
+        text = if (state.fileNames == FileNames.Format.HONOR) "$lost $honor" else lost,
+        action = stringResource(R.string.folder_lost_choose),
         onAction = choose,
         onNotNow = useStandard,
-        notNow = "Use the standard folder",
+        notNow = stringResource(R.string.folder_lost_standard),
         // As the Settings folder dialog's Use default: dropped while the screen
         // is busy, so greyed. Choose again stays live: the folder picked is
         // taken at once (FOLDER_CHOSEN bypasses the busy screen).

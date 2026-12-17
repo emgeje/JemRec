@@ -4858,6 +4858,69 @@ def process_death():
     return "ended in the background: back on Settings, and Back to the Calls tab"
 
 
+def app_language():
+    """JemRec in a language of its own (1.19), set as Android 13 and later
+    set an app's own language - here Hungarian, the first translation:
+    LocaleManager, through the shell's `cmd locale set-app-locales` (AOSP
+    LocaleManagerShellCommand). The home screen's two
+    tabs in Hungarian and no English one; a notice posted after it in
+    Hungarian (the debug build's Missed call: "Nem fogadott hívás: Dana");
+    and the process ended in the background, as Android ends one for the
+    memory (process_death), comes back in Hungarian - the language is
+    Android's to keep, not the process's. Android 12 has no language of an
+    app's own, only the system's, whose resources the screen tests draw in
+    each translation (TranslatedScreens). The app's language set back to the
+    system's in the end, whatever happened."""
+    if int(sh("getprop ro.build.version.sdk").strip()) < 33:
+        return "12: no language of an app's own (LocaleManager is 13's); its translations are the screen tests'"
+    launcher = (f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "
+                f"-f 0x10200000 -n {PKG}/.MainActivity")
+    recfile = f"jemrec_rec_{device_ms()}_msgnone_in.dat"
+
+    def in_front():
+        return PKG in sh("dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity:'")
+
+    def hungarian_home():
+        dump = ui()
+        return on_screen("Felvételek", dump) and on_screen("Hívások", dump)
+
+    try:
+        sh("input keyevent KEYCODE_WAKEUP")
+        sh("wm dismiss-keyguard")
+        sh(f"am force-stop {PKG}")
+        sh(f"cmd locale set-app-locales {PKG} --locales hu")
+        said = sh(f"cmd locale get-app-locales {PKG}")
+        assert "hu" in said, f"the app's language not set: {said.strip()}"
+        sh(f"am start -W -n {PKG}/.MainActivity -f {OPEN_FLAGS}")
+        wait_for(hungarian_home, 20, "the home screen's tabs in Hungarian")
+        dump = ui()
+        assert not on_screen("Recordings", dump) and not on_screen("Calls", dump), "an English tab left"
+        who = "Dana"
+        said = diag("missednotice", "--es", "recfile", recfile, "--es", "number", STRANGER_IN, "--es", "name", who)
+        assert f"posted: {recfile}" in said, said
+        # The title as MissedCallNotice.title builds it: the caller after a colon.
+        wait_for(lambda: f"Nem fogadott hívás: {who}" in sh("dumpsys notification --noredact"), 10,
+                 "the Missed call notice in Hungarian")
+        sh("input keyevent KEYCODE_HOME")
+        wait_for(lambda: not in_front(), 15, "JemRec off the screen")
+        process = sh(f"pidof {PKG}").strip()
+        assert process, "no process to end"
+        time.sleep(2)  # the window's state saved as Android stops it (process_death)
+        sh(f"am kill {PKG}")
+        wait_for(lambda: sh(f"pidof {PKG}").strip() != process, 15, "the process to end")
+        sh(launcher)
+        wait_for(lambda: in_front() and hungarian_home(), 20, "JemRec back, in Hungarian")
+        assert sh(f"pidof {PKG}").strip() != process, "the same process: nothing was ended"
+    finally:
+        quietly(diag, "missednotice", "--es", "recfile", recfile, "--ez", "cancel", "true")
+        # An empty list: the system's language again (LocaleManager's
+        # setApplicationLocales with LocaleList.getEmptyLocaleList()).
+        quietly(sh, f"cmd locale set-app-locales {PKG} --locales ''")
+        quietly(sh, f"am force-stop {PKG}")
+    return ("set to Hungarian: the tabs and a Missed call notice in Hungarian, and still Hungarian after"
+            " the process was ended in the background")
+
+
 def tap_node(found):
     """Tap the middle of the first node on screen that [found] picks."""
     for node in re.findall(r"<node [^>]*>", ui()):
@@ -10982,6 +11045,7 @@ CHECKS = [ringing, ringing_gap, unanswered, incoming, after_call_status, rules, 
           speaker_leak, ear_echo, loud_enough, app_call_in_front, app_call_ringing, app_call_not_listed,
           messenger_recorder_lost, decoder_pause, quality, mono_capture, settings_drift, side_capture,
           background_playback, both_ears, raise_to_listen, seek_preroll, one_window, search_field, process_death,
+          app_language,
           recently_deleted, recently_deleted_folder, looks, reinstall, cable, cable_held_back, usb_debugging, adbd_stopped,
           hide_developer_options,
           debugging_off, debugging_off_hidden, developer_options_read, off_after_call, off_just_left, background, update_not_a_kill, allow_this_wifi, framework_restart_reads,
@@ -11085,7 +11149,7 @@ TAGS = {
     "save": ("caller_id", "number_names", "after_call_status", "audio_server_restart", "opus_valid", "recently_deleted",
              "recently_deleted_folder", "folder_lost", "killed_mid_save", "reinstall", "early_end", "power_cut"),
     "screens": ("looks", "one_window", "search_field", "process_death", "notifications_off", "newest_version",
-                "new_messengers", "pairing_card"),
+                "new_messengers", "pairing_card", "app_language"),
 }
 # Where Android's versions differ under the code: a change to it is checked
 # in depth and in breadth.
@@ -11120,6 +11184,7 @@ VERSIONED = {
     "power_cut": (37,), "search_field": (37,), "test_call_wifi": (33,), "greeting_hangup_by_user": (33,),
     "greeting_hangup": (33,), "call_back": (34, 35), "developer_options_read": (37,),
     "off_after_call": (37,),
+    "app_language": (33,),
 }
 VERSIONED_UNREAD = {
     # The emulator's caller is heard on 12 only as the line goes down, so a
@@ -11372,6 +11437,9 @@ FILE_TAGS = [
     (_A + "DeepLink.kt", ("screens",)),
     # Prefs, held by PreferencesInventoryTest; Formats; Cancellation.
     *[(_A + f + ".kt", ("core",)) for f in ("Prefs", "Formats", "Cancellation")],
+    # The words of every screen and notification, and the dates in them
+    # (1.19): read on every path, the call's notices too.
+    *[(_A + f + ".kt", ("core", "screens")) for f in ("Words", "Dates")],
     # The notifications' icons (1.16): drawn by the call, message, question,
     # playback and pairing notifications, not only on the screens.
     ("app/src/main/res/drawable/ic_notify_*", ("call", "answer", "ask", "play", "debugging", "screens")),

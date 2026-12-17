@@ -30,7 +30,7 @@ class ProblemNotificationTest {
     @Test fun aFailureToldGoesOnceItsFileIsSaved() {
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         AfterCall.notRecordedAbout(context, "f.dat", retried = true)
-        AfterCall.postNotRecorded(context, "Is the storage full?")
+        AfterCall.postNotRecorded(context, com.jemcik.jemrec.R.string.save_not_written)
         AfterCall.savedAfterAll(context, "g.dat")
         assertEquals(1, org.robolectric.Shadows.shadowOf(manager).allNotifications.size)
         AfterCall.savedAfterAll(context, "f.dat")
@@ -43,10 +43,10 @@ class ProblemNotificationTest {
     @Test fun anAlertGoneForgetsItsFiles() {
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         AfterCall.notRecordedAbout(context, "e.dat", retried = true)
-        AfterCall.postNotRecorded(context, "Is the storage full?")
+        AfterCall.postNotRecorded(context, com.jemcik.jemrec.R.string.save_not_written)
         manager.cancel(31) // swiped: "Call not recorded"
         AfterCall.notRecordedAbout(context, "x.dat", retried = true)
-        AfterCall.postNotRecorded(context, "Is the storage full?")
+        AfterCall.postNotRecorded(context, com.jemcik.jemrec.R.string.save_not_written)
         AfterCall.savedAfterAll(context, "x.dat")
         assertEquals(0, org.robolectric.Shadows.shadowOf(manager).allNotifications.size)
     }
@@ -56,7 +56,7 @@ class ProblemNotificationTest {
     @Test fun aFailureNoSaveMendsKeepsTheAlertUp() {
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         AfterCall.notRecordedAbout(context, "f.dat", retried = true)
-        AfterCall.postNotRecorded(context, "Is the storage full?")
+        AfterCall.postNotRecorded(context, com.jemcik.jemrec.R.string.save_not_written)
         AfterCall.notRecordedAbout(context, "e.dat", retried = false)
         AfterCall.postNotRecorded(context, AfterCall.NO_AUDIO)
         AfterCall.savedAfterAll(context, "f.dat")
@@ -64,7 +64,7 @@ class ProblemNotificationTest {
         // And the files before it are no longer what holds it up: one
         // failure told over it goes once that one is saved.
         AfterCall.notRecordedAbout(context, "x.dat", retried = true)
-        AfterCall.postNotRecorded(context, "Is the storage full?")
+        AfterCall.postNotRecorded(context, com.jemcik.jemrec.R.string.save_not_written)
         AfterCall.savedAfterAll(context, "x.dat")
         assertEquals(0, org.robolectric.Shadows.shadowOf(manager).allNotifications.size)
     }

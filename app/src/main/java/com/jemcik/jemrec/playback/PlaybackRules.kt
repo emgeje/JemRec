@@ -1,5 +1,9 @@
 package com.jemcik.jemrec.playback
 
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
+import com.jemcik.jemrec.calls.VoipApps
+
 /**
  * What playback in the background decides, as plain Kotlin so it can be
  * tested off the phone: what the system's media controls call a recording,
@@ -13,22 +17,22 @@ internal object PlaybackRules {
      *  who the call was with. The lock screen is readable by whoever holds
      *  the phone, and on the Honor (MagicOS 11, 2026-10-23) it showed the
      *  caller's name and the controls with Media3's defaults. */
-    const val LOCKED_TITLE = "Call recording"
+    val LOCKED_TITLE: Int get() = R.string.playback_locked
 
     /** A recording as the media controls name it: who, then what and when;
      *  with nobody known, what and when. */
-    fun titles(caller: String?, app: String?, message: Boolean, whenLabel: String): Titles {
+    fun titles(caller: String?, app: String?, message: Boolean, whenLabel: String, words: Words): Titles {
         val kind = when {
-            message -> "Message"
-            app != null -> "$app call"
-            else -> "Phone call"
+            message -> words.get(R.string.row_message)
+            app != null -> words.get(R.string.messenger_call, VoipApps.shown(app, words))
+            else -> words.get(R.string.row_phone_call)
         }
         return if (caller != null) Titles(caller, "$kind · $whenLabel") else Titles(kind, whenLabel)
     }
 
     /** What the controls show now: the user's choice (2026-10-23) - the name
      *  once the phone is unlocked, nothing of it while it is locked. */
-    fun shown(unlocked: Titles, locked: Boolean): Titles = if (locked) Titles(LOCKED_TITLE, null) else unlocked
+    fun shown(unlocked: Titles, locked: Boolean, words: Words): Titles = if (locked) Titles(words.get(LOCKED_TITLE), null) else unlocked
 
     data class Titles(val title: String, val subtitle: String?)
 

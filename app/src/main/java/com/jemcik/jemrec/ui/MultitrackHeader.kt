@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,9 +38,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.ui.theme.LookFonts
 import com.jemcik.jemrec.ui.theme.MultitrackColors
 import com.jemcik.jemrec.ui.theme.multitrackColors
+import com.jemcik.jemrec.words
 
 /**
  * Multitrack's header: one strip of a sound editor's transport - the armed
@@ -60,7 +64,8 @@ internal fun MultitrackHeader(state: UiState, vm: MainViewModel, answering: Bool
     val status = recorderStatus(state)
     val marks = marks(state, answering)
     val instruction = instruction(state)
-    val word = multitrackWord(status, instruction)
+    val word = stringResource(multitrackWord(status, instruction))
+    val words = words()
     val wordColor = when (status) {
         RecorderStatus.READY -> c.armed
         RecorderStatus.STARTING, RecorderStatus.CHECKING -> c.muted
@@ -111,7 +116,7 @@ internal fun MultitrackHeader(state: UiState, vm: MainViewModel, answering: Bool
                             Modifier
                         },
                     )
-                    .clearAndSetSemantics { contentDescription = headerSpeech(state, marks)
+                    .clearAndSetSemantics { contentDescription = headerSpeech(state, marks, words)
                     // Said when it changes - Checking to Ready, say - as
                     // Compose's semantics guide asks of content that changes
                     // on its own (liveRegion, Polite; review, 2026-11-18).
@@ -125,12 +130,12 @@ internal fun MultitrackHeader(state: UiState, vm: MainViewModel, answering: Bool
                 SteadyLine(
                     sizes = {
                         MultiMarks(c, headerMarks(marks, RecorderStatus.READY))
-                        for (each in Instruction.entries) MultiNote(c, multiWords(each))
+                        for (each in Instruction.entries) MultiNote(c, stringResource(multiWords(each)))
                     },
                 ) {
                     when {
                         status == RecorderStatus.STARTING -> LedScan(c.ledOn, c.ledOff)
-                        instruction != null -> MultiNote(c, multiWords(instruction))
+                        instruction != null -> MultiNote(c, stringResource(multiWords(instruction)))
                         else -> MultiMarks(c, headerMarks(marks, status))
                     }
                 }
@@ -144,15 +149,16 @@ internal fun MultitrackHeader(state: UiState, vm: MainViewModel, answering: Bool
     }
 }
 
-private fun multiWords(instruction: Instruction): String = when (instruction) {
-    Instruction.SWITCH_ON -> "TAP THE BUTTON TO RECORD CALLS"
-    Instruction.SWITCH_ON_OVER_WIFI -> "DEBUGGING OFF · ON NEEDS WI-FI"
-    Instruction.ALLOW_WIFI -> "TAP TO ALLOW THIS WI-FI"
-    Instruction.JOIN_WIFI -> "JOIN ANY WI-FI · RESUMES ITSELF"
-    Instruction.PAIR_AGAIN -> "TAP TO PAIR AGAIN"
-    Instruction.START_AGAIN -> "TAP TO START IT AGAIN"
-    Instruction.TURN_ON_NOTIFICATIONS -> "TAP TO TURN ON NOTIFICATIONS"
-    Instruction.ALLOW_BACKGROUND -> "TAP TO ALLOW BACKGROUND USE"
+@StringRes
+private fun multiWords(instruction: Instruction): Int = when (instruction) {
+    Instruction.SWITCH_ON -> R.string.multitrack_switch_on
+    Instruction.SWITCH_ON_OVER_WIFI -> R.string.multitrack_switch_on_over_wifi
+    Instruction.ALLOW_WIFI -> R.string.deck_allow_wifi
+    Instruction.JOIN_WIFI -> R.string.deck_join_wifi
+    Instruction.PAIR_AGAIN -> R.string.deck_pair_again
+    Instruction.START_AGAIN -> R.string.deck_start_again
+    Instruction.TURN_ON_NOTIFICATIONS -> R.string.deck_turn_on_notifications
+    Instruction.ALLOW_BACKGROUND -> R.string.deck_allow_background
 }
 
 /** The state in the editor's capitals: shrunk to fit one line, unless not
@@ -208,7 +214,7 @@ internal fun MultitrackMark(mark: HeaderMark, c: MultitrackColors) {
     ) {
         Led(if (mark.lit) c.ledOn else c.ledOff, size = 6.dp, glow = mark.lit)
         Text(
-            mark.label,
+            markLabel(mark, words()),
             fontFamily = LookFonts.mono,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
@@ -284,10 +290,11 @@ private fun MultiTabs(state: UiState, c: MultitrackColors, modifier: Modifier = 
  *  ([Instruction.cannotAsk]: the notifications, or the Battery setting);
  *  with it down too, the link is
  *  what is lost, as Memo and Deck say (review, 2026-11-18). */
-internal fun multitrackWord(status: RecorderStatus, instruction: Instruction?): String = when (status) {
-    RecorderStatus.READY -> "ARMED"
-    RecorderStatus.STARTING -> "ARMING"
-    RecorderStatus.CHECKING -> "CHECKING"
-    RecorderStatus.OFF -> "DISARMED"
-    RecorderStatus.CANNOT -> if (instruction?.cannotAsk == true) "CAN'T ASK" else "NO LINK"
+@StringRes
+internal fun multitrackWord(status: RecorderStatus, instruction: Instruction?): Int = when (status) {
+    RecorderStatus.READY -> R.string.multitrack_ready
+    RecorderStatus.STARTING -> R.string.multitrack_starting
+    RecorderStatus.CHECKING -> R.string.deck_checking
+    RecorderStatus.OFF -> R.string.multitrack_off
+    RecorderStatus.CANNOT -> if (instruction?.cannotAsk == true) R.string.multitrack_cannot_ask else R.string.multitrack_no_link
 }

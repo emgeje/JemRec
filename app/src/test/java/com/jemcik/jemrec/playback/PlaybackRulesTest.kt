@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.playback
 
+import com.jemcik.jemrec.XmlWords
 import com.jemcik.jemrec.playback.PlaybackRules.Access
 import com.jemcik.jemrec.playback.PlaybackRules.Focus
 import com.jemcik.jemrec.playback.PlaybackRules.Playing
@@ -16,26 +17,33 @@ class PlaybackRulesTest {
     @Test fun aKnownCallerIsTheTitleAndTheCallTheLineUnder() {
         assertEquals(
             Titles("Olivia Bennett", "Phone call · Today 14:05"),
-            PlaybackRules.titles("Olivia Bennett", app = null, message = false, whenLabel = "Today 14:05"),
+            PlaybackRules.titles("Olivia Bennett", app = null, message = false, whenLabel = "Today 14:05", words = XmlWords.english),
         )
         assertEquals(
             Titles("Marcus Chen", "WhatsApp call · 3 Oct, 09:12"),
-            PlaybackRules.titles("Marcus Chen", app = "WhatsApp", message = false, whenLabel = "3 Oct, 09:12"),
+            PlaybackRules.titles("Marcus Chen", app = "WhatsApp", message = false, whenLabel = "3 Oct, 09:12", words = XmlWords.english),
         )
         assertEquals(
             Titles("Olivia Bennett", "Message · Today 14:05"),
-            PlaybackRules.titles("Olivia Bennett", app = null, message = true, whenLabel = "Today 14:05"),
+            PlaybackRules.titles("Olivia Bennett", app = null, message = true, whenLabel = "Today 14:05", words = XmlWords.english),
         )
     }
 
+    @Test fun inHungarianTheControlsSayItInHungarian() {
+        val hu = XmlWords.hungarian
+        assertEquals(Titles("Marcus Chen", "WhatsApp-hívás · ma 14:05"), PlaybackRules.titles("Marcus Chen", "WhatsApp", false, "ma 14:05", hu))
+        assertEquals(Titles("Telefonhívás", "ma 14:05"), PlaybackRules.titles(null, null, false, "ma 14:05", hu))
+        assertEquals(Titles("Hívásfelvétel", null), PlaybackRules.shown(Titles("Marcus Chen", null), locked = true, hu))
+    }
+
     @Test fun withNobodyKnownItIsTheCallAndWhen() {
-        assertEquals(Titles("Phone call", "Today 14:05"), PlaybackRules.titles(null, null, false, "Today 14:05"))
+        assertEquals(Titles("Phone call", "Today 14:05"), PlaybackRules.titles(null, null, false, "Today 14:05", XmlWords.english))
     }
 
     @Test fun lockedNothingOfWhoIsShown() {
         val unlocked = Titles("Olivia Bennett", "Phone call · Today 14:05")
-        assertEquals(Titles("Call recording", null), PlaybackRules.shown(unlocked, locked = true))
-        assertEquals(unlocked, PlaybackRules.shown(unlocked, locked = false))
+        assertEquals(Titles("Call recording", null), PlaybackRules.shown(unlocked, locked = true, XmlWords.english))
+        assertEquals(unlocked, PlaybackRules.shown(unlocked, locked = false, XmlWords.english))
     }
 
     @Test fun aBriefInterruptionHoldsPlayingBackAndRegainingTheAudioPlaysOn() {

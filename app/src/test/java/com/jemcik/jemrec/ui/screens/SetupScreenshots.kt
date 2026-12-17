@@ -22,6 +22,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * Setup's cards, as drawn, against the PNGs in app/src/test/screenshots.
  *
@@ -42,6 +44,7 @@ class SetupScreenshots : ScreenTest() {
         val honor = AutoStart.screenFor(
             "com.hihonor.systemmanager",
             "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            en,
         )
         val state = Fixtures.ready().copy(
             step = SetupStep.NEEDS_BACKGROUND_CHOICE,
@@ -95,7 +98,8 @@ class SetupScreenshots : ScreenTest() {
     private fun refusedCard(fontScale: Float = 1f) {
         val state = Fixtures.ready().copy(
             step = SetupStep.FINISHING,
-            finishFailed = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = true),
+            finishFailed = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = true, words = en),
+            finishFailedShown = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = true, words = en),
         )
         show(fontScale) { AppScaffold(state, viewModel(state)) }
         compose.onNodeWithText("Disable system optimization", substring = true).assertIsDisplayed()

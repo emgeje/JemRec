@@ -12,6 +12,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** The app's English words, as the tests read them (XmlWords). */
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /** What Settings says a setting is set to: the summaries are the overview now,
  *  so a wrong one is a wrong answer at a glance. */
 class SettingsSummaryTest {
@@ -28,9 +31,9 @@ class SettingsSummaryTest {
         // The rules cannot apply without knowing who called - so whatever is
         // stored, the row must not claim a choice is in force.
         val state = UiState(ruleContacts = Contacts.NONE, ruleOtherNumbers = false)
-        assertEquals("Every call", rulesSummary(state).text)
-        assertFalse(rulesSummary(state).nothing)
-        assertTrue(rulesWithoutPermission(state), rulesWithoutPermission(state).startsWith("No call is left out."))
+        assertEquals("Every call", rulesSummary(state, en).text)
+        assertFalse(rulesSummary(state, en).nothing)
+        assertTrue(rulesWithoutPermission(state, en), rulesWithoutPermission(state, en).startsWith("No call is left out."))
     }
 
     /**
@@ -46,14 +49,14 @@ class SettingsSummaryTest {
                     ruleContacts = contacts, ruleOtherNumbers = others, ruleChosen = chosen("A").take(n),
                 )
                 val case = "$contacts, others $others, $n chosen, access $access"
-                assertEquals(case, "Not used for recording while Automatic recording is off", rulesSummary(state).text)
-                assertFalse(case, rulesSummary(state).nothing)
+                assertEquals(case, "Not used for recording while Automatic recording is off", rulesSummary(state, en).text)
+                assertFalse(case, rulesSummary(state, en).nothing)
                 val sentence = "JemRec asks about each call, so for now this decides only whom the answering " +
                     "machine answers, if it is on."
-                assertEquals(case, sentence, rulesSentence(state).text)
-                assertFalse(case, rulesSentence(state).nothing)
-                assertTrue(case, rulesWithoutPermission(state).startsWith(sentence))
-                assertEquals(case, "With Automatic recording on, this also decides which calls are recorded.", rulesFooter(state))
+                assertEquals(case, sentence, rulesSentence(state, en).text)
+                assertFalse(case, rulesSentence(state, en).nothing)
+                assertTrue(case, rulesWithoutPermission(state, en).startsWith(sentence))
+                assertEquals(case, "With Automatic recording on, this also decides which calls are recorded.", rulesFooter(state, en))
             }
         }
     }
@@ -61,26 +64,26 @@ class SettingsSummaryTest {
     /** How it is done is tracking's to say: a call left out is never recorded
      *  with it, and recorded then deleted without it. */
     @Test fun theFooterSaysWhatTrackingMakesOfIt() {
-        assertTrue(rulesFooter(allowed).contains("one left out here leaves no recording"))
-        val off = rulesFooter(allowed.copy(callTracking = false))
+        assertTrue(rulesFooter(allowed, en).contains("one left out here leaves no recording"))
+        val off = rulesFooter(allowed.copy(callTracking = false), en)
         assertTrue(off, off.contains("recorded all the same, and deleted as it ends"))
     }
 
     @Test fun theListSaysWhatItsContactsAreFor() {
         val but = allowed.copy(ruleContacts = Contacts.ALL_BUT)
         val only = allowed.copy(ruleContacts = Contacts.ONLY)
-        assertEquals("Add the contacts whose calls to leave out.", rulesListLine(but))
-        assertEquals("Add the contacts whose calls to record.", rulesListLine(only))
-        assertEquals("Calls with these contacts are not recorded", rulesListLine(but.copy(ruleChosen = chosen("A"))))
-        assertEquals("Calls with these contacts are recorded", rulesListLine(only.copy(ruleChosen = chosen("A"))))
+        assertEquals("Add the contacts whose calls to leave out.", rulesListLine(but, en))
+        assertEquals("Add the contacts whose calls to record.", rulesListLine(only, en))
+        assertEquals("Calls with these contacts are not recorded", rulesListLine(but.copy(ruleChosen = chosen("A")), en))
+        assertEquals("Calls with these contacts are recorded", rulesListLine(only.copy(ruleChosen = chosen("A")), en))
         val (asksBut, asksOnly) = listOf(but, only).map { it.copy(automatic = false) }
-        assertEquals("Add the contacts the answering machine should not answer.", rulesListLine(asksBut))
-        assertEquals("Add the contacts the answering machine should answer.", rulesListLine(asksOnly))
+        assertEquals("Add the contacts the answering machine should not answer.", rulesListLine(asksBut, en))
+        assertEquals("Add the contacts the answering machine should answer.", rulesListLine(asksOnly, en))
         assertEquals(
             "The answering machine should not answer these contacts",
-            rulesListLine(asksBut.copy(ruleChosen = chosen("A"))),
+            rulesListLine(asksBut.copy(ruleChosen = chosen("A")), en),
         )
-        assertEquals("The answering machine should answer these contacts", rulesListLine(asksOnly.copy(ruleChosen = chosen("A"))))
+        assertEquals("The answering machine should answer these contacts", rulesListLine(asksOnly.copy(ruleChosen = chosen("A")), en))
     }
 
     /** Access taken back after a choice was made: the rules stand down for
@@ -89,9 +92,9 @@ class SettingsSummaryTest {
         val waits = "Until it can, the answering machine answers nobody."
         for (automatic in listOf(true, false)) {
             val state = UiState(automatic = automatic)
-            assertFalse(rulesWithoutPermission(state).contains(waits))
-            assertTrue(rulesWithoutPermission(state.copy(ruleOtherNumbers = false)).endsWith(waits))
-            assertTrue(rulesWithoutPermission(state.copy(ruleContacts = Contacts.NONE)).endsWith(waits))
+            assertFalse(rulesWithoutPermission(state, en).contains(waits))
+            assertTrue(rulesWithoutPermission(state.copy(ruleOtherNumbers = false), en).endsWith(waits))
+            assertTrue(rulesWithoutPermission(state.copy(ruleContacts = Contacts.NONE), en).endsWith(waits))
         }
     }
 
@@ -101,8 +104,8 @@ class SettingsSummaryTest {
             val state = allowed.copy(
                 ruleContacts = contacts, ruleOtherNumbers = others, ruleChosen = chosen("A", "B").take(n),
             )
-            assertEquals(row, rulesSummary(state).text)
-            assertEquals(sentence, rulesSentence(state).text)
+            assertEquals(row, rulesSummary(state, en).text)
+            assertEquals(sentence, rulesSentence(state, en).text)
         }
         says(Contacts.ALL, true, 0, "Every call", "Every call is recorded.")
         says(
@@ -128,48 +131,48 @@ class SettingsSummaryTest {
         // It read "Every call is kept, except calls with 0 contacts". The
         // line was about keeping until 1.17.1 (CallRules).
         val state = allowed.copy(ruleContacts = Contacts.ALL_BUT)
-        assertEquals("Every call", rulesSummary(state).text)
-        assertEquals("Every call is recorded.", rulesSentence(state).text)
+        assertEquals("Every call", rulesSummary(state, en).text)
+        assertEquals("Every call is recorded.", rulesSentence(state, en).text)
         val noStrangers = state.copy(ruleOtherNumbers = false)
-        assertEquals("Your contacts, not other numbers", rulesSummary(noStrangers).text)
+        assertEquals("Your contacts, not other numbers", rulesSummary(noStrangers, en).text)
     }
 
     @Test fun allButSomeNamesHowMany() {
         val one = allowed.copy(ruleContacts = Contacts.ALL_BUT, ruleChosen = chosen("A"))
-        assertEquals("Everyone but 1 contact", rulesSummary(one).text)
+        assertEquals("Everyone but 1 contact", rulesSummary(one, en).text)
         val two = one.copy(ruleChosen = chosen("A", "B"))
-        assertEquals("Every call is recorded, except calls with 2 contacts.", rulesSentence(two).text)
+        assertEquals("Every call is recorded, except calls with 2 contacts.", rulesSentence(two, en).text)
     }
 
     @Test fun settingsThatRecordNothingAreFlagged() {
         val none = allowed.copy(ruleContacts = Contacts.NONE, ruleOtherNumbers = false)
-        assertTrue(rulesSummary(none).nothing)
-        assertTrue(rulesSentence(none).nothing)
-        assertEquals("No call will be recorded", rulesSummary(none).text)
-        assertEquals("As set, no call will be recorded.", rulesSentence(none).text)
+        assertTrue(rulesSummary(none, en).nothing)
+        assertTrue(rulesSentence(none, en).nothing)
+        assertEquals("No call will be recorded", rulesSummary(none, en).text)
+        assertEquals("As set, no call will be recorded.", rulesSentence(none, en).text)
         val onlyNobody = allowed.copy(ruleContacts = Contacts.ONLY, ruleOtherNumbers = false)
-        assertTrue(rulesSummary(onlyNobody).nothing)
+        assertTrue(rulesSummary(onlyNobody, en).nothing)
         // Strangers still recorded: something is.
-        assertFalse(rulesSummary(onlyNobody.copy(ruleOtherNumbers = true)).nothing)
-        assertEquals("Only numbers not in your contacts", rulesSummary(onlyNobody.copy(ruleOtherNumbers = true)).text)
+        assertFalse(rulesSummary(onlyNobody.copy(ruleOtherNumbers = true), en).nothing)
+        assertEquals("Only numbers not in your contacts", rulesSummary(onlyNobody.copy(ruleOtherNumbers = true), en).text)
     }
 
     @Test fun messengerRowSaysWhyBeforeWhat() {
-        assertEquals("Needs Android 14 or later", messengerSummary(UiState(voipSupported = false)))
-        assertEquals("None of the supported apps is installed", messengerSummary(UiState(voipSupported = true)))
+        assertEquals("Needs Android 14 or later", messengerSummary(UiState(voipSupported = false), en))
+        assertEquals("None of the supported apps is installed", messengerSummary(UiState(voipSupported = true), en))
         val installed = UiState(voipSupported = true, voipInstalled = VoipApps.KNOWN.filter { it.tag != "signal" })
-        assertEquals("Off", messengerSummary(installed))
+        assertEquals("Off", messengerSummary(installed, en))
         val on = installed.copy(voipEnabled = setOf("com.viber.voip", "com.whatsapp"))
         // In the order the apps are listed, not the order they were switched on.
-        assertEquals("WhatsApp, Viber", messengerSummary(on))
+        assertEquals("WhatsApp, Viber", messengerSummary(on, en))
         assertEquals(
             "WhatsApp, Google Meet",
-            messengerSummary(installed.copy(voipEnabled = setOf("com.google.android.apps.tachyon", "com.whatsapp"))),
+            messengerSummary(installed.copy(voipEnabled = setOf("com.google.android.apps.tachyon", "com.whatsapp")), en),
         )
         // Two Telegrams on, told apart as on their screen (issue #93).
         assertEquals(
             "Telegram, Telegram (telegram.org)",
-            messengerSummary(installed.copy(voipEnabled = setOf("org.telegram.messenger.web", "org.telegram.messenger"))),
+            messengerSummary(installed.copy(voipEnabled = setOf("org.telegram.messenger.web", "org.telegram.messenger")), en),
         )
     }
 
@@ -179,30 +182,30 @@ class SettingsSummaryTest {
         val waiting = UiState(startWithoutWifi = true)
         val open = waiting.copy(portSet = true, portOurs = true, portNumber = OWN)
         // Named a debugging port, or under the Debugging heading by its number.
-        listOf(off, waiting).forEach { assertTrue("debugging port" in startWithoutWifiSummary(it)) }
-        assertTrue(startWithoutWifiSummary(open).startsWith("Port $OWN "))
-        assertTrue("any network" in startWithoutWifiSummary(off))
-        assertTrue("any network" in startWithoutWifiSummary(open))
+        listOf(off, waiting).forEach { assertTrue("debugging port" in startWithoutWifiSummary(it, en)) }
+        assertTrue(startWithoutWifiSummary(open, en).startsWith("Port $OWN "))
+        assertTrue("any network" in startWithoutWifiSummary(off, en))
+        assertTrue("any network" in startWithoutWifiSummary(open, en))
         // Open until a reboot, which only Wi-Fi undoes once.
-        assertTrue("Each restart needs Wi-Fi once" in startWithoutWifiSummary(open))
-        assertTrue("next time JemRec starts on Wi-Fi" in startWithoutWifiSummary(waiting))
+        assertTrue("Each restart needs Wi-Fi once" in startWithoutWifiSummary(open, en))
+        assertTrue("next time JemRec starts on Wi-Fi" in startWithoutWifiSummary(waiting, en))
         // Before a port exists, no number to name (1.11: JemRec's own is
         // picked at its first open).
-        assertFalse(Regex("[0-9]").containsMatchIn(startWithoutWifiSummary(off)))
-        assertFalse(Regex("[0-9]").containsMatchIn(startWithoutWifiSummary(waiting)))
+        assertFalse(Regex("[0-9]").containsMatchIn(startWithoutWifiSummary(off, en)))
+        assertFalse(Regex("[0-9]").containsMatchIn(startWithoutWifiSummary(waiting, en)))
     }
 
     @Test fun startWithoutWifiSaysWhenThePhoneWouldNotOpenIt() {
         val failed = UiState(startWithoutWifi = true, portFailed = true, ownPort = OWN)
-        assertEquals("Port $OWN would not open. JemRec asks again after a restart", startWithoutWifiSummary(failed))
+        assertEquals("Port $OWN would not open. JemRec asks again after a restart", startWithoutWifiSummary(failed, en))
         assertTrue(startWithoutWifiFailed(failed))
         // No number picked to name (a restored backup, say): the port itself.
         assertEquals(
             "The port would not open. JemRec asks again after a restart",
-            startWithoutWifiSummary(failed.copy(ownPort = null)),
+            startWithoutWifiSummary(failed.copy(ownPort = null), en),
         )
         // Switched off, a failure from earlier this boot is not news.
-        assertFalse("would not" in startWithoutWifiSummary(failed.copy(startWithoutWifi = false)))
+        assertFalse("would not" in startWithoutWifiSummary(failed.copy(startWithoutWifi = false), en))
         assertFalse(startWithoutWifiFailed(failed.copy(startWithoutWifi = false)))
     }
 
@@ -210,7 +213,7 @@ class SettingsSummaryTest {
         // An adbd slow to come back was taken for a failure, then the port
         // was there after all: the switch must not deny it, in red.
         val open = UiState(startWithoutWifi = true, portFailed = true, portSet = true, portOurs = true, portNumber = OWN)
-        assertTrue(startWithoutWifiSummary(open).startsWith("Port $OWN is open"))
+        assertTrue(startWithoutWifiSummary(open, en).startsWith("Port $OWN is open"))
         assertFalse(startWithoutWifiFailed(open))
     }
 
@@ -222,7 +225,7 @@ class SettingsSummaryTest {
         val closing = UiState(startWithoutWifi = false, portSet = true, portOurs = true, portNumber = OWN)
         assertEquals(
             "Port $OWN stays open until JemRec is next on Wi-Fi, or a restart",
-            startWithoutWifiSummary(closing),
+            startWithoutWifiSummary(closing, en),
         )
     }
 
@@ -235,12 +238,12 @@ class SettingsSummaryTest {
         val theirs = UiState(startWithoutWifi = false, portSet = true, portOurs = false, portNumber = 5555)
         assertEquals(
             "Port 5555 is not JemRec's: open to any network until a restart",
-            startWithoutWifiSummary(theirs),
+            startWithoutWifiSummary(theirs, en),
         )
         // With all debugging off adbd is stopped: shut until On, then open.
         assertEquals(
             "Port 5555 is not JemRec's. Debugging opens it until a restart",
-            startWithoutWifiSummary(theirs.copy(debuggingOff = true)),
+            startWithoutWifiSummary(theirs.copy(debuggingOff = true), en),
         )
         // Nothing JemRec failed at: never in red, a close failure from earlier
         // in the boot included.
@@ -248,7 +251,7 @@ class SettingsSummaryTest {
             assertFalse(startWithoutWifiFailed(it))
         }
         // Gone again (`adb usb`, a restart): the off text.
-        assertTrue(startWithoutWifiSummary(theirs.copy(portSet = false, portNumber = null)).startsWith("Turn JemRec on with no Wi-Fi"))
+        assertTrue(startWithoutWifiSummary(theirs.copy(portSet = false, portNumber = null), en).startsWith("Turn JemRec on with no Wi-Fi"))
     }
 
     @Test fun switchedOnAPortSomeoneElseOpenedIsSaidAndUsed() {
@@ -259,10 +262,10 @@ class SettingsSummaryTest {
         val tasker = UiState(startWithoutWifi = true, portSet = true, portOurs = false, portNumber = 6_000)
         assertEquals(
             "Port 6000 is not JemRec's: open to any network until a restart",
-            startWithoutWifiSummary(tasker),
+            startWithoutWifiSummary(tasker, en),
         )
         assertFalse(startWithoutWifiFailed(tasker.copy(portFailed = true)))
-        assertTrue(whenOffFooter(tasker).any { it.startsWith("Debugging port 6000 stays open until the phone restarts") })
+        assertTrue(whenOffFooter(tasker, en).any { it.startsWith("Debugging port 6000 stays open until the phone restarts") })
     }
 
     /**
@@ -311,7 +314,7 @@ class SettingsSummaryTest {
                 )
                 val said = "port=$number own=$own switch=$switch set=$set ours=$ours debuggingOff=$off " +
                     "failed=$failed closeFailed=$closeFailed"
-                val settings = startWithoutWifiSummary(state)
+                val settings = startWithoutWifiSummary(state, en)
                 seen += settings
                 val expected = when {
                     !set -> none
@@ -321,12 +324,12 @@ class SettingsSummaryTest {
                 assertTrue("Settings: \"$settings\" | $said", settings in expected)
                 assertEquals(
                     "Back on | $said", set,
-                    offModeLines(OffMode.ALL_DEBUGGING_OFF, set).toMap().getValue("Back on:").startsWith("anywhere"),
+                    offModeLines(OffMode.ALL_DEBUGGING_OFF, set, en).toMap().getValue("Back on:").startsWith("anywhere"),
                 )
                 // The footer names the open port, by the number Settings
                 // names: the switch off, or someone else's with it on. Switched
                 // on with JemRec's, it says what the switch costs.
-                val footer = whenOffFooter(state)
+                val footer = whenOffFooter(state, en)
                 assertEquals(
                     "footer | $said", set && (!switch || !ours),
                     footer.any { "port $number stays open until the phone restarts" in it },
@@ -354,20 +357,20 @@ class SettingsSummaryTest {
         val stuck = UiState(startWithoutWifi = false, portSet = true, portOurs = true, portCloseFailed = true, portNumber = OWN)
         assertEquals(
             "Port $OWN would not close. It stays open until a restart",
-            startWithoutWifiSummary(stuck),
+            startWithoutWifiSummary(stuck, en),
         )
         assertTrue(startWithoutWifiFailed(stuck))
-        assertTrue(startWithoutWifiSummary(stuck.copy(debuggingOff = true)).contains("Debugging opens it until a restart"))
+        assertTrue(startWithoutWifiSummary(stuck.copy(debuggingOff = true), en).contains("Debugging opens it until a restart"))
         // Closed after all, or a computer's port: nothing to say in red.
         assertFalse(startWithoutWifiFailed(stuck.copy(portSet = false)))
         assertFalse(startWithoutWifiFailed(stuck.copy(portOurs = false)))
         // Switched on again, the port it kept is simply open...
-        assertTrue(startWithoutWifiSummary(stuck.copy(startWithoutWifi = true)).startsWith("Port $OWN is open"))
+        assertTrue(startWithoutWifiSummary(stuck.copy(startWithoutWifi = true), en).startsWith("Port $OWN is open"))
         assertFalse(startWithoutWifiFailed(stuck.copy(startWithoutWifi = true)))
         // ...and, gone meanwhile (a computer's `adb usb`), not blamed on an
         // open that was never tried.
         val reopening = stuck.copy(startWithoutWifi = true, portSet = false, portNumber = null)
-        assertFalse("would not" in startWithoutWifiSummary(reopening))
+        assertFalse("would not" in startWithoutWifiSummary(reopening, en))
         assertFalse(startWithoutWifiFailed(reopening))
     }
 
@@ -375,15 +378,15 @@ class SettingsSummaryTest {
         val pointer = "switch on Start without Wi-Fi"
         val staysOpen = "JemRec is off"
         // No port: how to come back away from Wi-Fi.
-        assertTrue(whenOffFooter(UiState()).any { pointer in it })
+        assertTrue(whenOffFooter(UiState(), en).any { pointer in it })
         // The switch on: the cost while off.
-        val on = whenOffFooter(UiState(startWithoutWifi = true))
+        val on = whenOffFooter(UiState(startWithoutWifi = true), en)
         assertTrue(on.any { staysOpen in it } && on.none { pointer in it })
         // A port open with the switch off - a computer's, or a close that did
         // not take: Back on says anywhere above, so no pointer to the switch,
         // and the open port said as for the switch.
-        val open = whenOffFooter(UiState(startWithoutWifi = false, portSet = true, portNumber = 5555))
-        assertTrue(offModeLines(OffMode.ALL_DEBUGGING_OFF, portSet = true).toMap().getValue("Back on:").startsWith("anywhere"))
+        val open = whenOffFooter(UiState(startWithoutWifi = false, portSet = true, portNumber = 5555), en)
+        assertTrue(offModeLines(OffMode.ALL_DEBUGGING_OFF, portSet = true, en).toMap().getValue("Back on:").startsWith("anywhere"))
         assertTrue(open.any { staysOpen in it } && open.none { pointer in it })
         // Never "is open": with all debugging off nothing listens.
         assertTrue((on + open).none { " is open" in it })
@@ -396,15 +399,15 @@ class SettingsSummaryTest {
         val on = UiState(startWithoutWifi = true, portSet = true, portOurs = true, debuggingOff = true, portNumber = OWN)
         val closing = UiState(startWithoutWifi = false, portSet = true, portOurs = true, debuggingOff = true, portNumber = OWN)
         listOf(on, closing).forEach {
-            assertTrue(startWithoutWifiSummary(it).startsWith("Port $OWN opens"))
+            assertTrue(startWithoutWifiSummary(it, en).startsWith("Port $OWN opens"))
             assertFalse(startWithoutWifiFailed(it))
         }
-        assertTrue("with or without Wi-Fi" in startWithoutWifiSummary(on))
-        assertTrue("until JemRec is next on Wi-Fi" in startWithoutWifiSummary(closing))
+        assertTrue("with or without Wi-Fi" in startWithoutWifiSummary(on, en))
+        assertTrue("until JemRec is next on Wi-Fi" in startWithoutWifiSummary(closing, en))
         // Not set, the off text is the same with debugging off or on.
         assertEquals(
-            startWithoutWifiSummary(UiState(startWithoutWifi = false)),
-            startWithoutWifiSummary(UiState(startWithoutWifi = false, debuggingOff = true)),
+            startWithoutWifiSummary(UiState(startWithoutWifi = false), en),
+            startWithoutWifiSummary(UiState(startWithoutWifi = false, debuggingOff = true), en),
         )
     }
 
@@ -414,37 +417,37 @@ class SettingsSummaryTest {
     @Test fun noChoiceNamesWirelessDebuggingAndTheFooterSaysWhy() {
         OffMode.entries.forEach { mode ->
             listOf(false, true).forEach { portSet ->
-                assertTrue("$mode", offModeLines(mode, portSet).none { "Wireless" in it.second })
+                assertTrue("$mode", offModeLines(mode, portSet, en).none { "Wireless" in it.second })
             }
         }
-        assertEquals("Developer options", offModeLines(OffMode.HIDE_DEVELOPER_OPTIONS, false).toMap().getValue("Switches off:"))
-        assertEquals("Developer options, USB debugging", offModeLines(OffMode.ALL_DEBUGGING_OFF, false).toMap().getValue("Switches off:"))
-        val footer = whenOffFooter(UiState())
+        assertEquals("Developer options", offModeLines(OffMode.HIDE_DEVELOPER_OPTIONS, false, en).toMap().getValue("Switches off:"))
+        assertEquals("Developer options, USB debugging", offModeLines(OffMode.ALL_DEBUGGING_OFF, false, en).toMap().getValue("Switches off:"))
+        val footer = whenOffFooter(UiState(), en)
         assertTrue(footer.any { "Wireless debugging is off while JemRec runs" in it && "switch it on yourself" in it })
     }
 
     @Test fun backOnAfterAllDebuggingOffIsAnywhereWithThePort() {
-        val back = { portSet: Boolean -> offModeLines(OffMode.ALL_DEBUGGING_OFF, portSet).toMap().getValue("Back on:") }
+        val back = { portSet: Boolean -> offModeLines(OffMode.ALL_DEBUGGING_OFF, portSet, en).toMap().getValue("Back on:") }
         assertTrue(back(false).startsWith("needs Wi-Fi"))
         assertTrue(back(true).startsWith("anywhere"))
         // The other two are instant anywhere already.
         assertEquals(
-            offModeLines(OffMode.HIDE_DEVELOPER_OPTIONS, portSet = false),
-            offModeLines(OffMode.HIDE_DEVELOPER_OPTIONS, portSet = true),
+            offModeLines(OffMode.HIDE_DEVELOPER_OPTIONS, portSet = false, en),
+            offModeLines(OffMode.HIDE_DEVELOPER_OPTIONS, portSet = true, en),
         )
     }
 
     @Test fun fileNamesSayWhatIsMissing() {
-        assertNull(fileNamesProblem(UiState(fileNames = FileNames.Format.DATE)))
+        assertNull(fileNamesProblem(UiState(fileNames = FileNames.Format.DATE), en))
         listOf(FileNames.Format.DATE_AND_CALLER, FileNames.Format.DATE_AND_NUMBER).forEach { format ->
             assertEquals(
                 "Needs your call log. Named by date and time until then.",
-                fileNamesProblem(UiState(fileNames = format)),
+                fileNamesProblem(UiState(fileNames = format), en),
             )
-            assertNull(fileNamesProblem(UiState(fileNames = format, canReadCallLog = true)))
+            assertNull(fileNamesProblem(UiState(fileNames = format, canReadCallLog = true), en))
         }
         val honor = UiState(fileNames = FileNames.Format.HONOR, canReadCallLog = true)
-        assertEquals("Not saving to ${FileNames.HONOR_FOLDER} yet", fileNamesProblem(honor))
-        assertNull(fileNamesProblem(honor.copy(inHonorFolder = true)))
+        assertEquals("Not saving to ${FileNames.HONOR_FOLDER} yet", fileNamesProblem(honor, en))
+        assertNull(fileNamesProblem(honor.copy(inHonorFolder = true), en))
     }
 }

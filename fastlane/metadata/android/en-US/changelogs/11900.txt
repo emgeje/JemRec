@@ -1,0 +1,1 @@
+1.19: JemRec can speak more than one language, and speaks Hungarian. The screens, notifications, dates and what TalkBack says follow the phone's language, or from Android 13 the one you set for JemRec alone in Android's App languages. A language with no translation gets English. Diagnostics' self-test and reports stay English.

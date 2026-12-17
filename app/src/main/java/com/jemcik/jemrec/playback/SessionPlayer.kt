@@ -14,6 +14,7 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.answering.Greeting
 
 /** Audio focus as SessionPlayer asks for it: AndroidAudioFocus on the
@@ -57,6 +58,9 @@ internal class SessionPlayer(
      *  The session's Play then does nothing - the notification has no word to
      *  give; the app's own Play says why (Playback.play). */
     private val mayPlay: () -> Boolean = { !Greeting.takeListening },
+    /** The app's words, read at each change: the locked title follows the
+     *  phone's language. */
+    private val words: () -> Words,
 ) : SimpleBasePlayer(looper) {
 
     private var item: MediaItem? = null
@@ -126,7 +130,7 @@ internal class SessionPlayer(
 
     private fun shown(metadata: MediaMetadata): MediaMetadata {
         val unlocked = PlaybackRules.Titles(metadata.title?.toString().orEmpty(), metadata.artist?.toString())
-        val titles = PlaybackRules.shown(unlocked, locked)
+        val titles = PlaybackRules.shown(unlocked, locked, words())
         return MediaMetadata.Builder().setTitle(titles.title).setArtist(titles.subtitle).build()
     }
 

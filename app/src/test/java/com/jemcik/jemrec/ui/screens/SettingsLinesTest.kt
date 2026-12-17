@@ -39,6 +39,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
+/** The app's English words, as the tests read them (XmlWords). */
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * Every way the settings' longer lines can read, each drawn in its kind of
  * row at 360 dp in every look and held to Material's three lines
@@ -68,7 +71,7 @@ class SettingsLinesTest : ScreenTest() {
         off.copy(startWithoutWifi = true, portSet = true, portOurs = true),
         off.copy(startWithoutWifi = true, portFailed = true),
         off.copy(startWithoutWifi = true),
-    ).map(::startWithoutWifiSummary)
+    ).map { startWithoutWifiSummary(it, en) }
 
     /** Android's limit at its most digits the setting takes in practice. */
     private val keepPaired = listOf(
@@ -77,34 +80,35 @@ class SettingsLinesTest : ScreenTest() {
         UiState(pairingKept = true, keepPairedWaiting = false),
         UiState(pairingKept = true),
         UiState(pairingDays = 365),
-    ).map(::keepPairedSummary)
+    ).map { keepPairedSummary(it, en) }
 
-    private val switches = startWithoutWifi + keepPaired + Setup.GrantProblem.entries.map(::grantProblem)
+    private val switches = startWithoutWifi + keepPaired + Setup.GrantProblem.entries.map { grantProblem(it, en) }
 
-    private val messengers = VoipApps.KNOWN.mapNotNull { it.note }
+    private val messengers = VoipApps.KNOWN.mapNotNull { it.note }.map { en.get(it) }
 
     private val answering = listOf(
         // The realistic most: three call types, each its own verdict.
-        testedSummary(AnswerUi(results = mapOf("2G" to Verdict.WORKS, "VoLTE" to Verdict.LIKELY, "Wi-Fi Calling" to Verdict.FAILS))),
+        testedSummary(AnswerUi(results = mapOf("2G" to Verdict.WORKS, "VoLTE" to Verdict.LIKELY, "Wi-Fi Calling" to Verdict.FAILS)), com.jemcik.jemrec.XmlWords.english),
         testedSummary(
             AnswerUi(
                 results = mapOf("2G" to Verdict.WORKS, "Wi-Fi Calling" to Verdict.FAILS),
                 cleared = AnswerDiagnostics.Cleared.VOLTE,
             ),
+            com.jemcik.jemrec.XmlWords.english,
         ),
-        testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.ROUTES)),
+        testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.ROUTES), com.jemcik.jemrec.XmlWords.english),
     ) + listOf(
         AnswerDiagnostics.StageOne(permissions = false, inCallMusic = true, screening = false, describe = "", missing = "mute"),
         AnswerDiagnostics.StageOne(permissions = false, inCallMusic = true, screening = false, describe = "", missing = "calls"),
         AnswerDiagnostics.StageOne(permissions = false, inCallMusic = true, screening = false, describe = ""),
         AnswerDiagnostics.StageOne(permissions = true, inCallMusic = false, screening = false, describe = ""),
-    ).map { checkNotNull(it.problem) }
+    ).map { en.get(checkNotNull(it.problem)) }
 
     private val plain = answering +
         (listOf("com.hihonor.systemmanager", "com.miui.securitycenter", "com.coloros.safecenter", "com.vivo.permissionmanager", "com.samsung.android.lool")
-            .map { checkNotNull(AutoStart.labelFor(it)) } + AutoStart.ANY_LABEL).map(::surviveSummary)
+            .map { checkNotNull(AutoStart.labelFor(it)) } + AutoStart.ANY_LABEL).map { en.get(it) }.map { surviveSummary(it, en) }
 
-    private val choices = OffMode.entries.flatMap { mode -> listOf(false, true).map { offModeLines(mode, it) } }.distinct()
+    private val choices = OffMode.entries.flatMap { mode -> listOf(false, true).map { offModeLines(mode, it, en) } }.distinct()
 
     private fun lines(look: Look): List<Pair<String, Int>> {
         // In a group, on a page with the app's 16 dp all round (MainScreen),

@@ -9,12 +9,15 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Told
 import com.jemcik.jemrec.adb.AdbIdentity
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.capture.AudioAccess
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
 import com.jemcik.jemrec.capture.RecordingMode
+import com.jemcik.jemrec.englishWords
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.NetworkRevive
@@ -26,6 +29,7 @@ import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.system.DeviceSkin
 import com.jemcik.jemrec.system.GlobalSettings
 import com.jemcik.jemrec.system.ShellGrant
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -683,9 +687,9 @@ object Setup {
                 // blamed on a switch.
                 val ran = AdbTransport.exec(ShellGrant.grantCommand(pkg, PERMISSION)).getOrElse {
                     val why = it.message ?: it.javaClass.simpleName
-                    error(
-                        "JemRec lost its connection to this phone ($why). Check that Wireless " +
-                            "debugging is still on, then tap Try again.",
+                    throw Told(
+                        context.englishWords.get(R.string.setup_lost_connection, why),
+                        context.words.get(R.string.setup_lost_connection, why),
                     )
                 }
                 ran to AdbTransport.exec(ShellGrant.readBackCommand(pkg, PERMISSION)).getOrNull()
@@ -697,7 +701,12 @@ object Setup {
                 val property = if (ShellGrant.actAsRefused) "true"
                 else AdbTransport.exec("getprop ${ShellGrant.MONITORING_PROPERTY}").getOrNull()
                 Log.i(TAG, "setup: ${ShellGrant.MONITORING_PROPERTY}=[${property?.trim()}]")
-                error(ShellGrant.advice(outcome, DeviceSkin.current(), ShellGrant.monitoring(property)))
+                val skin = DeviceSkin.current()
+                val monitoring = ShellGrant.monitoring(property)
+                throw Told(
+                    ShellGrant.advice(outcome, skin, monitoring, context.englishWords),
+                    ShellGrant.advice(outcome, skin, monitoring, context.words),
+                )
             }
         }
 

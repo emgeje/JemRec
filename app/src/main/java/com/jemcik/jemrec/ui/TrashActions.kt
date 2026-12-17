@@ -2,6 +2,9 @@ package com.jemcik.jemrec.ui
 
 import android.app.Application
 import android.content.IntentSender
+import androidx.annotation.PluralsRes
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.recordings.BulkDeleteResult
 import com.jemcik.jemrec.recordings.DeleteResult
 import com.jemcik.jemrec.recordings.Recording
@@ -46,7 +49,10 @@ internal class TrashActions(
             is DeleteResult.NeedsConsent -> askAndroid(result.request, refused = RESTORE_CANCELLED)
             // A snackbar too, as Restore all's: the row stayed, and only
             // Diagnostics said why.
-            is DeleteResult.Failed -> log.tell("could not restore ${recording.name}: ${result.error.message}")
+            is DeleteResult.Failed -> log.tell(
+                "could not restore ${recording.name}: ${result.error.message}",
+                R.string.said_could_not_restore, recording.name, result.error.message.orEmpty(),
+            )
         }
         reading.now()
     }
@@ -56,7 +62,7 @@ internal class TrashActions(
         val all = state.value.trashed
         if (all.isEmpty()) return@run
         val result = withContext(Dispatchers.IO) { Trash.restoreAll(app, all) }
-        report(all.size, result, done = { "restored $it" }, refused = RESTORE_CANCELLED)
+        report(all.size, result, done = Counted({ "restored $it" }, R.plurals.said_restored), refused = RESTORE_CANCELLED)
         reading.now()
     }
 
@@ -86,7 +92,7 @@ internal class TrashActions(
                 val result = withContext(Dispatchers.IO) { Trash.deleteForGood(app, still) }
                 // Any list open reads it again (RecordingsList's delete).
                 if (result.deleted > 0) RecordingLibrary.announce("deleted for good")
-                report(still.size, result, done = { "deleted for good $it" }, leaving = true)
+                report(still.size, result, done = Counted({ "deleted for good $it" }, R.plurals.said_deleted_for_good), leaving = true)
                 reading.now()
             } finally {
                 claims.letGo(all)
@@ -99,23 +105,29 @@ internal class TrashActions(
     /** How a bulk restore or delete went - Recently deleted's and the list's
      *  own Delete - in the log, a failure in a snackbar too, and Android's
      *  question next for what it wants confirmed: counted as asked, not as
-     *  failed. [done] and [couldNot] word each count; [leaving], the question
-     *  takes their notifications with a yes. */
+     *  failed. [done] and [couldNot] word each count, in the log's English
+     *  and the snackbar's words; [leaving], the question takes their
+     *  notifications with a yes. */
     fun report(
         of: Int,
         result: BulkDeleteResult,
-        done: (Int) -> String,
-        couldNot: (Int) -> String = { "could not do $it" },
+        done: Counted,
+        couldNot: Counted = COULD_NOT_DO,
         leaving: Boolean = false,
         refused: String = DELETION_CANCELLED,
     ) {
         val asked = of - result.deleted - result.failed
-        val summary = listOfNotNull(
-            done(result.deleted).takeIf { result.deleted > 0 },
-            "asking Android about $asked".takeIf { result.needsConsent != null && asked > 0 },
-            couldNot(result.failed).takeIf { result.failed > 0 },
-        ).joinToString(", ")
-        if (result.failed > 0) log.tell(summary) else if (summary.isNotEmpty()) log.say(summary)
+        val parts = listOfNotNull(
+            (done to result.deleted).takeIf { result.deleted > 0 },
+            (ASKING to asked).takeIf { result.needsConsent != null && asked > 0 },
+            (couldNot to result.failed).takeIf { result.failed > 0 },
+        )
+        val summary = Counted.logged(parts)
+        if (result.failed > 0) {
+            log.tell(summary) { Counted.shown(parts, it) }
+        } else if (summary.isNotEmpty()) {
+            log.say(summary)
+        }
         result.needsConsent?.let { askAndroid(it, if (leaving) result.disputed else emptyList(), refused) }
     }
 
@@ -146,7 +158,22 @@ internal class TrashActions(
         questions.removeFirstOrNull()?.let { (request, leaving, refused) -> askAndroid(request, leaving, refused) }
     }
 
+    /** A count in words: [logged] in English for the log, [shown] for the
+     *  snackbar (report). */
+    class Counted(val logged: (Int) -> String, @param:PluralsRes val shown: Int) {
+        companion object {
+            /** Each count in the log's English, joined. */
+            fun logged(parts: List<Pair<Counted, Int>>): String = parts.joinToString(", ") { (c, n) -> c.logged(n) }
+
+            /** Each count in [words], joined as they join a list. */
+            fun shown(parts: List<Pair<Counted, Int>>, words: Words): String =
+                parts.joinToString(words.get(R.string.list_separator)) { (c, n) -> words.plural(c.shown, n, n) }
+        }
+    }
+
     private companion object {
+        val COULD_NOT_DO = Counted({ "could not do $it" }, R.plurals.said_could_not_do)
+        val ASKING = Counted({ "asking Android about $it" }, R.plurals.said_asking_android)
         const val DELETION_CANCELLED = "deletion cancelled"
         const val RESTORE_CANCELLED = "restore cancelled"
     }

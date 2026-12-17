@@ -3,7 +3,7 @@
 Building it, testing it, and releasing it. For what the app does and how it is
 put together, see the [README](../README.md) and [How JemRec works](ARCHITECTURE.md).
 
-**Contents:** [Build](#build) · [Tests](#tests) · [Releases](#releases)
+**Contents:** [Build](#build) · [Tests](#tests) · [Adding a language](#adding-a-language) · [Releases](#releases)
 
 ## Build
 
@@ -112,7 +112,7 @@ both.
 
 ## Tests
 
-3840 JVM tests, no device needed - 2938 for the app, 890 for the daemon and
+3882 JVM tests, no device needed - 2980 for the app, 890 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -143,7 +143,9 @@ than how they look: Back from each screen of Settings,
 Settings keeping its place, what a screen reader is told about the choices
 and switches, a disabled row ignoring taps. The people on the screens do not
 exist, the clock is fixed, and so are the language and time zone, so the same
-state draws the same pixels on any machine on any day.
+state draws the same pixels on any machine on any day. The main screens are drawn
+again in each translation (`TranslatedScreens`; for Hungarian the `hu-*`
+PNGs), and each is read for English left in it (1.19).
 
 After a change to a screen that was meant, draw the references again, look at
 every PNG that changed before committing it, and commit them with the change:
@@ -1318,7 +1320,10 @@ phone put in Doze by Android's own test command, a call recorded and saved at
 once and an ended recorder brought back by a kick (`doze`); and the app's
 process ended in the background - `am kill`, which ends an app's process only
 once it is safe to, in the background, as Android does for the memory - and
-JemRec back on the screen and the home tab it was left on (`process_death`).
+JemRec back on the screen and the home tab it was left on (`process_death`);
+and JemRec's own language set to Hungarian on Android 13 and later (`cmd
+locale`), its tabs and a Missed call notice in Hungarian, and still so after
+its process was ended in the background (`app_language`, 1.19).
 And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
 page's position where its last packet ends, the last page marked - read from
 its bytes without the app's code, and every recording this install owns so
@@ -1331,6 +1336,50 @@ but an emulator, and needs a `google_apis` image.
 A pre-push hook runs the tests and lint before anything leaves the machine:
 
     git config core.hooksPath tools/hooks
+
+## Adding a language
+
+JemRec speaks English and Hungarian (1.19). Its words are Android string
+resources, and a language is one file: nothing else registers it. The build
+lists it in the locale config Android 13's App languages reads, and the
+tests find it in the res folder and hold it to the same rules as the others
+([ARCHITECTURE](ARCHITECTURE.md#languages) says why it is built so).
+
+1. **The file.** Copy `app/src/main/res/values/strings.xml` to
+   `app/src/main/res/values-<language>/strings.xml` - the folder's qualifier
+   as Android names it: `de`, `pt-rBR`, `b+sr+Latn` - and translate every
+   string and plural. `./gradlew lint` fails on one left out
+   (`MissingTranslation`). A plural gives the forms CLDR has for the
+   language (Polish: one, few, many, other); the tests pick them by CLDR's
+   rules, as Android does.
+2. **Dates.** `date_language` is the language's tag (`hu`), and `date_time`,
+   `date_day_and_time`, `date_day_at_time` and `date_day_time` are
+   `SimpleDateFormat` patterns in the language's own order. The digits are
+   Latin in every language: the looks' fonts have no others.
+3. **Whole sentences.** Each string is a sentence of its own; the code never
+   glues pieces together. Put a placeholder (`%1$s`) where the language can
+   take it unchanged: where the words around would give it an ending, as
+   Hungarian would, write it after a colon or in brackets.
+4. **What stays English.** Translate every string: what goes to the log, the
+   self-test or a report copied for GitHub is read in English by the code
+   (`Context.englishWords`), whatever the translation says.
+5. **Three lines.** A Settings row's summary holds to three lines on a 360 dp
+   phone, as Material 3 asks; the screen tests fail on a longer one, which
+   then needs fewer words.
+6. **Its screens.** Add a class beside `HungarianScreens` (in
+   `app/src/test/.../ui/screens`), with the language in its `@Config`
+   qualifiers, the names of the strings that are the same as in English by
+   choice (`sameAsEnglish`), and the language's own words that the English
+   check would take for English (`alsoOurs`); list it in
+   `Translations.SCREENS`, which a test holds to the res folder. Then draw its
+   PNGs and look at every one:
+
+       ./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true
+
+7. **Where it is said.** Name the language where the others are named: the
+   README's "In your language" row and its FAQ, the manual's Languages
+   section and the home page's row (`tools/build_site.py`, then run it), and
+   F-Droid's description.
 
 ## Checks beyond the tests
 

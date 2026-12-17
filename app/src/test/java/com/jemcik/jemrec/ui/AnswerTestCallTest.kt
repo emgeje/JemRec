@@ -33,6 +33,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * The answering machine's test call (AnswerController.startTest) against
  * each of the recorder's answers to arming it, as it is: what the user is
@@ -926,7 +928,7 @@ class AnswerTestCallTest {
             assertTrue(dir.setWritable(false))
             screen.stopTake()
             eventually("said") { screen.state.value.greetingProblem != null }
-            assertEquals("The greeting could not be saved. Is the phone's storage full?", screen.state.value.greetingProblem)
+            assertEquals("The greeting could not be saved. Is the phone's storage full?", screen.state.value.greetingProblem?.let { en.get(it) })
             assertEquals(emptyList<Throwable>(), thrown.toList())
         } finally {
             dir.setWritable(true)
@@ -942,7 +944,7 @@ class AnswerTestCallTest {
             said.clear()
             val told = CopyOnWriteArrayList<String>()
             AnswerDiagnostics.noteTestArmed(context, true, System.currentTimeMillis() + 60_000L)
-            val screen = AnswerController(context, scope, { said += it }, tell = { told += it }, shown = { onIt })
+            val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it }, shown = { onIt })
             screen.opened()
             eventually("read") { (said + told).any { "did not stay muted" in it } }
             assertEquals(onIt, told.any { "did not stay muted" in it })
@@ -997,7 +999,7 @@ class AnswerTestCallTest {
         eventually("recording") { screen.state.value.recordingTake }
         screen.stopTake()
         eventually("said") { screen.state.value.greetingProblem != null }
-        assertEquals("The recorder did not send the take. Try again.", screen.state.value.greetingProblem)
+        assertEquals("The recorder did not send the take. Try again.", screen.state.value.greetingProblem?.let { en.get(it) })
     }
 
     /** Stop answered with nothing - before the recorder's first read, or its
@@ -1010,7 +1012,7 @@ class AnswerTestCallTest {
         eventually("recording") { screen.state.value.recordingTake }
         screen.stopTake()
         eventually("said") { screen.state.value.greetingProblem != null }
-        assertEquals("Nothing was recorded. Try again.", screen.state.value.greetingProblem)
+        assertEquals("Nothing was recorded. Try again.", screen.state.value.greetingProblem?.let { en.get(it) })
         assertFalse("nothing fetched", recorder.heard.any { it.key == "GT" })
     }
 
@@ -1163,7 +1165,7 @@ class AnswerTestCallTest {
         eventually("made") { Greeting.making.value == null }
         val next = AnswerController(context, scope, { said += it })
         next.readTakeEnding()
-        assertEquals("Nothing was heard. Hold the phone as for a call, and speak.", next.state.value.greetingProblem)
+        assertEquals("Nothing was heard. Hold the phone as for a call, and speak.", next.state.value.greetingProblem?.let { en.get(it) })
         next.readTakeEnding()
         assertEquals("said once", Greeting.takeEnding(), null)
     }
@@ -1172,14 +1174,14 @@ class AnswerTestCallTest {
      *  reading outliving it - leaves a take's ending for the screen at the
      *  front, where it took it away to nowhere. */
     @Test fun aReloadLeavesATakesEndingForTheScreenInFront() {
-        Greeting.ended("Nothing was heard. Hold the phone as for a call, and speak.")
+        Greeting.ended(com.jemcik.jemrec.R.string.answer_take_silent)
         val closed = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val gone = AnswerController(context, closed, { said += it })
         closed.cancel()
         gone.reload()
         val front = AnswerController(context, scope, { said += it })
         front.readTakeEnding()
-        assertEquals("Nothing was heard. Hold the phone as for a call, and speak.", front.state.value.greetingProblem)
+        assertEquals("Nothing was heard. Hold the phone as for a call, and speak.", front.state.value.greetingProblem?.let { en.get(it) })
     }
 
     /** A greeting saved and not sent to the recorder, its screen closed
@@ -1352,7 +1354,7 @@ class AnswerTestCallTest {
             AnswerController(context, closed, { }).startTest(incoming = true)
             eventually("the arming asked") { recorder.heard.any { it.key == "XA" } }
             closed.cancel()
-            val waiting = AnswerController(context, scope, { said += it }, tell = { told += it }, shown = { onIt })
+            val waiting = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it }, shown = { onIt })
             waiting.readPendingTest()
             gate.countDown()
             eventually("said") { (said + told).any { "still going on" in it } }
@@ -1708,7 +1710,7 @@ class AnswerTestCallTest {
             java.nio.ByteBuffer.allocate(samples.size * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply { samples.forEach { putShort(it) } }.array()
         }
         val told = CopyOnWriteArrayList<String>()
-        val screen = AnswerController(context, scope, { said += it }, tell = { told += it })
+        val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it })
         screen.startTake()
         eventually("recording") { screen.state.value.recordingTake }
         screen.stopTake()
@@ -1722,7 +1724,7 @@ class AnswerTestCallTest {
         Greeting.save(context, ByteArray(Greeting.RATE * 2 * 3))
         recorder.close()
         val told = CopyOnWriteArrayList<String>()
-        val screen = AnswerController(context, scope, { said += it }, tell = { told += it })
+        val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it })
         screen.deleteGreeting()
         eventually("told") { told.any { "drop the greeting ${com.jemcik.jemrec.recorder.SettingsSync.NEXT_CHECK}" in it } }
     }
@@ -1735,7 +1737,7 @@ class AnswerTestCallTest {
         for (onIt in listOf(false, true)) {
             said.clear()
             val told = CopyOnWriteArrayList<String>()
-            val screen = AnswerController(context, scope, { said += it }, tell = { told += it }, shown = { onIt })
+            val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it }, shown = { onIt })
             screen.setEnabled(false)
             eventually("said") { (said + told).any { "pick up the answering machine" in it } }
             assertEquals(onIt, told.any { "pick up the answering machine" in it })
@@ -1844,7 +1846,7 @@ class AnswerTestCallTest {
      *  down. */
     @Test fun theChecksAreToldWhenTappedAndOnlyLoggedOnOpening() {
         val told = CopyOnWriteArrayList<String>()
-        val screen = AnswerController(context, scope, { said += it }, tell = { told += it })
+        val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it })
         screen.opened()
         eventually("the checks run") { said.any { "checks need the recorder" in it } }
         assertFalse(told.toString(), told.any { "checks need the recorder" in it })
@@ -1861,7 +1863,7 @@ class AnswerTestCallTest {
             said.clear()
             val told = CopyOnWriteArrayList<String>()
             AnswerDiagnostics.noteTestArmed(context, true, System.currentTimeMillis() - 10 * 60_000L)
-            val screen = AnswerController(context, scope, { said += it }, tell = { told += it }, shown = { onIt })
+            val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it }, shown = { onIt })
             screen.opened()
             eventually("ended") { said.any { "no test call came" in it } || told.any { "no test call came" in it } }
             assertEquals(onIt, told.any { "no test call came" in it })
@@ -1871,19 +1873,19 @@ class AnswerTestCallTest {
     /** The carrier's answer to Wait 30 seconds, in words: until 0.30 its own
      *  words were said - "null", "error 3", "unchanged off 0". */
     @Test fun theCarriersAnswerIsSaidInWords() {
-        assertNull(controller.carrierRefusal("set on 30 *8250"))
-        assertEquals("no answer came from the recorder; ask your carrier again to see if it took", controller.carrierRefusal(null))
-        assertEquals("your carrier's voicemail is off, so there was nothing to change", controller.carrierRefusal("unchanged off 0"))
-        assertEquals("your carrier did not say when its voicemail answers, so nothing was changed", controller.carrierRefusal("unchanged none"))
-        assertEquals("the phone's forwarding could not be read, so nothing was changed", controller.carrierRefusal("unchanged error 2"))
-        assertEquals("no answer came in time", controller.carrierRefusal("error timeout"))
+        assertNull(controller.carrierRefusal("set on 30 *8250")?.let { en.get(it) })
+        assertEquals("no answer came from the recorder; ask your carrier again to see if it took", controller.carrierRefusal(null)?.let { en.get(it) })
+        assertEquals("your carrier's voicemail is off, so there was nothing to change", controller.carrierRefusal("unchanged off 0")?.let { en.get(it) })
+        assertEquals("your carrier did not say when its voicemail answers, so nothing was changed", controller.carrierRefusal("unchanged none")?.let { en.get(it) })
+        assertEquals("the phone's forwarding could not be read, so nothing was changed", controller.carrierRefusal("unchanged error 2")?.let { en.get(it) })
+        assertEquals("no answer came in time", controller.carrierRefusal("error timeout")?.let { en.get(it) })
         // Not the carrier's doing: the phone's own setting, or the phone not
         // letting the recorder ask.
-        assertEquals("the phone's fixed dialing numbers did not allow the change", controller.carrierRefusal("error 2"))
-        assertEquals("the recorder could not make the change on this phone", controller.carrierRefusal("error InvocationTargetException"))
-        assertEquals("the recorder could not make the change on this phone", controller.carrierRefusal("error no-telephony"))
-        assertEquals("this phone or carrier does not take this change", controller.carrierRefusal("error 3"))
-        assertEquals("the change did not go through, and no reason was given", controller.carrierRefusal("error 1"))
+        assertEquals("the phone's fixed dialing numbers did not allow the change", controller.carrierRefusal("error 2")?.let { en.get(it) })
+        assertEquals("the recorder could not make the change on this phone", controller.carrierRefusal("error InvocationTargetException")?.let { en.get(it) })
+        assertEquals("the recorder could not make the change on this phone", controller.carrierRefusal("error no-telephony")?.let { en.get(it) })
+        assertEquals("this phone or carrier does not take this change", controller.carrierRefusal("error 3")?.let { en.get(it) })
+        assertEquals("the change did not go through, and no reason was given", controller.carrierRefusal("error 1")?.let { en.get(it) })
     }
 
     /** A take starting - the recorder asked, not yet recording - takes no
@@ -2034,7 +2036,7 @@ class AnswerTestCallTest {
         mode(AudioManager.MODE_IN_CALL)
         val screen = AnswerController(context, scope, { said += it })
         screen.startTake()
-        eventually("the refusal said") { screen.state.value.greetingProblem?.startsWith("Not during a call") == true }
+        eventually("the refusal said") { screen.state.value.greetingProblem?.let { en.get(it) }?.startsWith("Not during a call") == true }
         assertFalse(screen.state.value.recordingTake)
     }
 
@@ -2046,7 +2048,7 @@ class AnswerTestCallTest {
         val screen = AnswerController(context, scope, { said += it })
         screen.startTake()
         eventually("the refusal said") {
-            screen.state.value.greetingProblem?.startsWith("The recorder thinks a call is still going on") == true
+            screen.state.value.greetingProblem?.let { en.get(it) }?.startsWith("The recorder thinks a call is still going on") == true
         }
     }
 
@@ -2056,7 +2058,7 @@ class AnswerTestCallTest {
         val screen = AnswerController(context, scope, { said += it })
         screen.startTake()
         eventually("the refusal said") {
-            screen.state.value.greetingProblem == "The recorder could not start recording. Is it running?"
+            screen.state.value.greetingProblem?.let { en.get(it) } == "The recorder could not start recording. Is it running?"
         }
     }
 
@@ -2072,7 +2074,7 @@ class AnswerTestCallTest {
         mode(AudioManager.MODE_IN_CALL)
         eventually("stopped for the call") {
             !screen.state.value.recordingTake &&
-                screen.state.value.greetingProblem?.startsWith("The take stopped for a call") == true
+                screen.state.value.greetingProblem?.let { en.get(it) }?.startsWith("The take stopped for a call") == true
         }
         eventually("stopped on the recorder") { recorder.heard.any { it.key == "GS" } }
         Thread.sleep(500)
