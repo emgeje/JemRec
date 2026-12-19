@@ -24,7 +24,7 @@ class CallHistoryTest {
     private val minute = 60_000L
 
     private fun rec(at: Long, incoming: Boolean = true, seconds: Long = 120) = Recording(
-        name = RecordingStore.nameFor(Date(at), incoming), uri = uri, whenLabel = "", incoming = incoming,
+        name = RecordingStore.nameFor(Date(at), incoming), uri = uri, whenMillis = 0L, incoming = incoming,
         durationLabel = "", sizeLabel = "", durationMillis = seconds * 1000,
     )
 
@@ -333,7 +333,7 @@ class CallHistoryTest {
                 java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
                     .format(java.util.Date(t + 5_000)) + n.drop(15)
             },
-            uri = uri, whenLabel = "", incoming = false, durationLabel = "", sizeLabel = "",
+            uri = uri, whenMillis = 0L, incoming = false, durationLabel = "", sizeLabel = "",
             durationMillis = 120_000,
         )
         val result = classify(listOf(call(t, Kind.OUTGOING)), recordings = listOf(viber)).single()

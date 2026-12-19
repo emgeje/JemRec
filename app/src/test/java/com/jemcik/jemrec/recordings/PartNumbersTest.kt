@@ -18,7 +18,7 @@ class PartNumbersTest {
      *  begun [callAt] when that is given. */
     private fun rec(name: String, at: Long, part: Boolean = true, callAt: Long? = null, incoming: Boolean = true, ms: Long = 0) =
         Recording(
-            name = name, uri = uri, whenLabel = "", incoming = incoming, durationLabel = "", sizeLabel = "",
+            name = name, uri = uri, whenMillis = 0L, incoming = incoming, durationLabel = "", sizeLabel = "",
             durationMillis = ms, startUtc = at, callAt = callAt, part = part,
         )
 

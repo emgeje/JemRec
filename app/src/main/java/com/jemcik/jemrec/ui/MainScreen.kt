@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recordings.RecordingLibrary
@@ -513,14 +515,14 @@ internal fun AppHeader(state: UiState, vm: MainViewModel, panel: (@Composable ()
     }
     SettingsBar(
         title = when (state.screen) {
-            Screen.WHOSE_CALLS -> "Whose calls to record"
-            Screen.MESSENGER_CALLS -> "Messenger calls"
-            Screen.DIAGNOSTICS -> "Diagnostics"
-            Screen.ANSWERING_MACHINE -> "Answering machine"
-            Screen.TRASH -> "Recently deleted"
-            Screen.THEME -> "Theme"
-            Screen.WHEN_OFF -> "When JemRec is off"
-            else -> "Settings"
+            Screen.WHOSE_CALLS -> stringResource(R.string.whose_calls_title)
+            Screen.MESSENGER_CALLS -> stringResource(R.string.messenger_calls_title)
+            Screen.DIAGNOSTICS -> stringResource(R.string.diagnostics_title)
+            Screen.ANSWERING_MACHINE -> stringResource(R.string.answering_machine_title)
+            Screen.TRASH -> stringResource(R.string.trash_title)
+            Screen.THEME -> stringResource(R.string.theme_title)
+            Screen.WHEN_OFF -> stringResource(R.string.when_off_title)
+            else -> stringResource(R.string.settings)
         },
         busy = state.busy,
         onBack = { haptics.tap(); vm.back() },

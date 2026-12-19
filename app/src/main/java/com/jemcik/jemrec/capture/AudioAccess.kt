@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
 
 /**
  * Permission to see recordings this app made and no longer owns.
@@ -40,11 +42,12 @@ object AudioAccess {
      * (both read off the emulators' dialogs, 2026-10-24) - with why it is
      * more than audio there.
      */
-    val askFor: String =
+    @get:StringRes
+    val askFor: Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            "Allow access to audio files to show them."
+            R.string.audio_ask_for
         } else {
-            "Allow access to photos and media to show them: Android 12 has no choice for audio alone."
+            R.string.audio_ask_for_android_12
         }
 
     /** True when there is nothing left to ask for - including having nothing to ask. */

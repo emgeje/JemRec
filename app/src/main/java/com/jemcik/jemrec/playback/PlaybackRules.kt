@@ -9,26 +9,35 @@ package com.jemcik.jemrec.playback
  */
 internal object PlaybackRules {
 
-    /** What the media controls show while the phone is locked: nothing of
-     *  who the call was with. The lock screen is readable by whoever holds
-     *  the phone, and on the Honor (MagicOS 11, 2026-10-23) it showed the
-     *  caller's name and the controls with Media3's defaults. */
-    const val LOCKED_TITLE = "Call recording"
+    /** The words the media controls are named with, in the app's language
+     *  (PlaybackWording builds them from the strings): given, not looked up,
+     *  as app/pure-tests compiles this file with no Android. */
+    class Wording(
+        val message: String,
+        val phoneCall: String,
+        /** "WhatsApp call", from the app's name as the screens show it. */
+        val appCall: (String) -> String,
+        /** What the media controls show while the phone is locked: nothing of
+         *  who the call was with. The lock screen is readable by whoever holds
+         *  the phone, and on the Honor (MagicOS 11, 2026-10-23) it showed the
+         *  caller's name and the controls with Media3's defaults. */
+        val locked: String,
+    )
 
     /** A recording as the media controls name it: who, then what and when;
      *  with nobody known, what and when. */
-    fun titles(caller: String?, app: String?, message: Boolean, whenLabel: String): Titles {
+    fun titles(caller: String?, app: String?, message: Boolean, whenLabel: String, wording: Wording): Titles {
         val kind = when {
-            message -> "Message"
-            app != null -> "$app call"
-            else -> "Phone call"
+            message -> wording.message
+            app != null -> wording.appCall(app)
+            else -> wording.phoneCall
         }
         return if (caller != null) Titles(caller, "$kind · $whenLabel") else Titles(kind, whenLabel)
     }
 
     /** What the controls show now: the user's choice (2026-10-23) - the name
      *  once the phone is unlocked, nothing of it while it is locked. */
-    fun shown(unlocked: Titles, locked: Boolean): Titles = if (locked) Titles(LOCKED_TITLE, null) else unlocked
+    fun shown(unlocked: Titles, locked: Boolean, wording: Wording): Titles = if (locked) Titles(wording.locked, null) else unlocked
 
     data class Titles(val title: String, val subtitle: String?)
 

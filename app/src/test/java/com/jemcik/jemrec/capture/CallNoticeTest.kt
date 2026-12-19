@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.capture
 
 import com.jemcik.jemrec.capture.CallNotice.Notice
+import com.jemcik.jemrec.capture.CallNotice.Says
 import com.jemcik.jemrec.capture.CallNotice.State
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,13 +15,13 @@ class CallNoticeTest {
         testing = false, checkingRecorder = false, warningOnly = false,
     )
 
-    private val call = Notice("Call in progress", "JemRec is handling this call", false, null)
-    private val recording = Notice("Recording call", "Saving this call", false, null)
-    private val notRecording = Notice("Not recording this call", "Tap to see why", false, null)
-    private val message = Notice("Taking a message", "Your greeting is playing; your microphone is muted", false, "t")
-    private val test = Notice("Testing the answering machine", "Your greeting is playing to the caller", false, "t")
-    private val cable = Notice("Checking the recorder", "A USB cable went in or came out", true, null)
-    private val warning = Notice("Checking JemRec", "Making sure it keeps running", true, null)
+    private val call = Notice(Says.IN_PROGRESS, false, null)
+    private val recording = Notice(Says.RECORDING, false, null)
+    private val notRecording = Notice(Says.NOT_RECORDING_WHY, false, null)
+    private val message = Notice(Says.TAKING_MESSAGE, false, "t")
+    private val test = Notice(Says.TESTING_MACHINE, false, "t")
+    private val cable = Notice(Says.CHECKING_RECORDER, true, null)
+    private val warning = Notice(Says.CHECKING_JEMREC, true, null)
 
     @Test fun eachOnItsOwn() {
         assertEquals(call, CallNotice.of(idle))
@@ -37,8 +38,7 @@ class CallNoticeTest {
 
     @Test fun aNoticeReadsOutAsItIs() {
         val notice = CallNotice.of(idle.copy(messageTicket = "t"))
-        assertEquals("Taking a message", notice.title)
-        assertEquals("Your greeting is playing; your microphone is muted", notice.text)
+        assertEquals(Says.TAKING_MESSAGE, notice.says)
         assertEquals(false, notice.deferred)
         assertEquals("t", notice.buttonTicket)
         assertEquals(true, CallNotice.of(idle.copy(checkingRecorder = true)).deferred)
@@ -46,11 +46,9 @@ class CallNoticeTest {
 
     @Test fun aRecordingStoppedMidCallSaysSoAndWhetherItIsTriedAgain() {
         val trying = CallNotice.of(idle.copy(callUp = true, recording = true, stopped = CallNotice.Stopped.TRYING))
-        assertEquals("Recording stopped", trying.title)
-        assertEquals("Trying again - this part of the call is not recorded", trying.text)
+        assertEquals(Says.STOPPED_TRYING, trying.says)
         val forGood = CallNotice.of(idle.copy(callUp = true, recording = true, stopped = CallNotice.Stopped.FOR_GOOD))
-        assertEquals("Recording stopped", forGood.title)
-        assertEquals("The rest of this call is not recorded", forGood.text)
+        assertEquals(Says.STOPPED_FOR_GOOD, forGood.says)
         assertFalse(forGood.deferred)
         // A message's notice keeps its buttons over it: the machine hangs up.
         assertEquals(message, CallNotice.of(idle.copy(messageTicket = "t", recording = true, stopped = CallNotice.Stopped.TRYING)))
@@ -66,7 +64,7 @@ class CallNoticeTest {
     @Test fun aCallNotRecordedInAskFirstSaysSoAndOffersRecord() {
         val asking = idle.copy(callUp = true, recordTicket = "r")
         assertEquals(
-            Notice("Not recording this call", "Tap Record to record it from now on", false, null, "r"),
+            Notice(Says.NOT_RECORDING_RECORD, false, null, "r"),
             CallNotice.of(asking),
         )
         // Recorded, or a message taken: nothing to offer, whatever ticket is live.

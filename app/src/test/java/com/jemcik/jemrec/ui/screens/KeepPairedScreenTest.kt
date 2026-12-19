@@ -28,6 +28,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
+/** The app's English words, as the tests read them (XmlWords). */
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * Keep JemRec paired on the screen: the switch in Settings and setup's
  * question go to the recorder (a FakeRecorder answering COMMAND_KEEP_PAIRED
@@ -84,7 +87,7 @@ class KeepPairedScreenTest : ScreenTest() {
 
         assertFalse(vm.state.value.pairingKept)
         assertEquals(true, vm.state.value.keepPairedWaiting)
-        assertEquals("Turns on when the recorder is running again", keepPairedSummary(vm.state.value))
+        assertEquals("Turns on when the recorder is running again", keepPairedSummary(vm.state.value, en))
     }
 
     @Test fun aRefusalIsSaid() {
@@ -97,31 +100,31 @@ class KeepPairedScreenTest : ScreenTest() {
 
         assertFalse(vm.state.value.pairingKept)
         assertTrue(vm.state.value.keepPairedRefused)
-        assertEquals("Could not change this: Android refused it", keepPairedSummary(vm.state.value))
+        assertEquals("Could not change this: Android refused it", keepPairedSummary(vm.state.value, en))
     }
 
     @Test fun theSummarySaysWhatAndroidDoesAsTheSwitchStands() {
         val on = Fixtures.ready().copy(pairingKept = true)
         assertEquals(
             "Keeps every pairing and allowed computer. Off drops old ones at once",
-            keepPairedSummary(on),
+            keepPairedSummary(on, en),
         )
         assertEquals(
             "Android forgets JemRec's pairing 7 days after it is made: pair again",
-            keepPairedSummary(on.copy(pairingKept = false)),
+            keepPairedSummary(on.copy(pairingKept = false), en),
         )
         assertEquals(
             "Android forgets JemRec's pairing 1 day after it is made: pair again",
-            keepPairedSummary(on.copy(pairingKept = false, pairingDays = 1)),
+            keepPairedSummary(on.copy(pairingKept = false, pairingDays = 1), en),
         )
-        assertEquals("Turns off when the recorder is running again", keepPairedSummary(on.copy(keepPairedWaiting = false)))
+        assertEquals("Turns off when the recorder is running again", keepPairedSummary(on.copy(keepPairedWaiting = false), en))
     }
 
     @Test fun theSwitchInSettingsIsTheOneTheRowShows() {
         val state = Fixtures.ready().copy(screen = Screen.SETTINGS)
         show { AppScaffold(state, viewModel(state)) }
         compose.onNodeWithText("Keep JemRec paired").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(keepPairedSummary(state)).assertIsDisplayed()
+        compose.onNodeWithText(keepPairedSummary(state, en)).assertIsDisplayed()
     }
 
     @Test fun setupAsksAndTheAnswerWaitsForTheRecorder() {

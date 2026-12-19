@@ -1,6 +1,1233 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">JemRec</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">JemRec</string>
     <!-- The notification channel of a recording playing in the background. -->
     <string name="playback_channel">Playing a recording</string>
+
+    <!-- The language dates are written in among these words (Dates):
+         its months' names. A BCP 47 tag; each translation sets its own. -->
+    <string name="date_language">en-US</string>
+
+    <!-- Between the items of a list, before its last ("A, B and C"). -->
+    <string name="list_separator">", "</string>
+
+    <!-- Home's header. The marks: a setting that is on, in capitals on
+         Deck's LCD and Multitrack's LEDs; short, they share one line. -->
+    <string name="mark_automatic">AUTO</string>
+    <string name="mark_ask">ASK</string>
+    <string name="mark_answering">ANS</string>
+    <string name="mark_messengers">MSG</string>
+    <string name="mark_delete">DEL</string>
+    <!-- %1$s: the age, from age_mark_* ("90D"). -->
+    <string name="mark_delete_after">DEL %1$s</string>
+    <!-- Auto-delete's age on a mark: 90D, 6M, 1Y. -->
+    <string name="age_mark_days">%1$dD</string>
+    <string name="age_mark_six_months">6M</string>
+    <string name="age_mark_year">1Y</string>
+    <!-- The same, short, in words: Memo's line. -->
+    <string name="age_short_days">%1$d d</string>
+    <string name="age_short_six_months">6 mo</string>
+    <string name="age_short_year">1 yr</string>
+    <!-- The same in words: what a screen reader hears, and what Settings
+         offers. -->
+    <plurals name="age_words_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="age_words_six_months">6 months</string>
+    <string name="age_words_year">1 year</string>
+
+    <!-- What the header asks while nothing can be recorded, where the words
+         are a tap: what TalkBack says the tap does. -->
+    <string name="instruction_allow_wifi">Allow this Wi-Fi</string>
+    <string name="instruction_pair_again">Pair again</string>
+    <string name="instruction_start_again">Start the recorder again</string>
+    <string name="instruction_turn_on_notifications">Turn on notifications</string>
+    <string name="instruction_open_app_info">Open App info</string>
+
+    <!-- The header as one sentence, for TalkBack: the state, then what is
+         on. -->
+    <string name="header_speech_off_needs_wifi">Off, with debugging off. Calls are not recorded; turning on needs Wi-Fi.</string>
+    <string name="header_speech_off_debugging_off">Off, with debugging off. Calls are not recorded.</string>
+    <string name="header_speech_off">Off. Calls are not recorded.</string>
+    <string name="header_speech_starting">Starting.</string>
+    <string name="header_speech_checking">Checking.</string>
+    <string name="header_speech_ready_automatic">Ready to record. Records automatically.</string>
+    <string name="header_speech_ready_ask_first">Ready to record. Asks before each call.</string>
+    <string name="header_speech_cannot_wifi_not_allowed">Cannot record. Android has not allowed this Wi-Fi.</string>
+    <string name="header_speech_cannot_pair_again">Cannot record. Wireless debugging turns JemRec away; pair again.</string>
+    <string name="header_speech_cannot_start_again">Cannot record. The recorder did not start; start it again.</string>
+    <string name="header_speech_cannot_notifications_off">Cannot record. Ask first asks in a notification, and it is off.</string>
+    <string name="header_speech_cannot_battery_restricted">Cannot record. With the battery use Restricted, Ask first cannot ask.</string>
+    <string name="header_speech_cannot_join_wifi">Cannot record. Join any Wi-Fi; it resumes on its own.</string>
+    <!-- The settings that are on, as the sentence names them. -->
+    <string name="header_speech_on_answering">answering machine</string>
+    <string name="header_speech_on_messengers">messenger calls</string>
+    <!-- %1$s: the age in words, from age_words_*. -->
+    <string name="header_speech_on_auto_delete">auto-delete after %1$s</string>
+    <!-- One setting on (%1$s); its first letter is made a capital. -->
+    <string name="header_speech_on_one">%1$s is on.</string>
+    <!-- The same, for messenger calls, a plural in English. -->
+    <string name="header_speech_on_one_plural">%1$s are on.</string>
+    <!-- More than one: %1$s all but the last, joined by list_separator;
+         %2$s the last. -->
+    <string name="header_speech_on_many">%1$s and %2$s are on.</string>
+
+    <!-- Deck's LCD: the state in its dot font, and under it what to do. -->
+    <string name="deck_ready">REC READY</string>
+    <string name="deck_starting">STARTING</string>
+    <string name="deck_checking">CHECKING</string>
+    <string name="deck_off">OFF</string>
+    <string name="deck_cannot">CAN\'T REC</string>
+    <string name="deck_switch_on">PRESS REC TO RECORD CALLS</string>
+    <string name="deck_switch_on_over_wifi">DEBUGGING OFF · REC NEEDS WI-FI</string>
+    <string name="deck_allow_wifi">TAP TO ALLOW THIS WI-FI</string>
+    <string name="deck_join_wifi">JOIN ANY WI-FI · RESUMES ITSELF</string>
+    <string name="deck_pair_again">TAP TO PAIR AGAIN</string>
+    <string name="deck_start_again">TAP TO START IT AGAIN</string>
+    <string name="deck_turn_on_notifications">TAP TO TURN ON NOTIFICATIONS</string>
+    <string name="deck_allow_background">TAP TO ALLOW BACKGROUND USE</string>
+
+    <!-- Multitrack's header: the state in a studio's words. The other
+         instructions are Deck's (deck_*). -->
+    <string name="multitrack_ready">ARMED</string>
+    <string name="multitrack_starting">ARMING</string>
+    <string name="multitrack_off">DISARMED</string>
+    <string name="multitrack_cannot_ask">CAN\'T ASK</string>
+    <string name="multitrack_no_link">NO LINK</string>
+    <string name="multitrack_switch_on">TAP THE BUTTON TO RECORD CALLS</string>
+    <string name="multitrack_switch_on_over_wifi">DEBUGGING OFF · ON NEEDS WI-FI</string>
+
+    <!-- Memo's header. -->
+    <string name="memo_ready">Ready to record</string>
+    <!-- Three dots, not the ellipsis character: these words are the
+         ones Memo's header has always drawn, and the emulator checks wait
+         for them (ScreenWordsTest). -->
+    <string name="memo_starting" tools:ignore="TypographyEllipsis">Starting...</string>
+    <string name="memo_checking" tools:ignore="TypographyEllipsis">Checking...</string>
+    <string name="memo_off">Off</string>
+    <string name="memo_cannot">Cannot record</string>
+    <string name="memo_switch_on">Tap the button to record calls</string>
+    <string name="memo_switch_on_over_wifi">Debugging off · turn on over Wi-Fi</string>
+    <string name="memo_allow_wifi">Tap to allow this Wi-Fi</string>
+    <!-- One line on a phone: keep it short. -->
+    <string name="memo_join_wifi">Join any Wi-Fi to resume</string>
+    <string name="memo_pair_again">Tap to pair again</string>
+    <string name="memo_start_again">Tap to start it again</string>
+    <string name="memo_turn_on_notifications">Tap to turn on notifications</string>
+    <string name="memo_allow_background">Battery Restricted · tap to allow</string>
+    <string name="memo_automatic">Automatic</string>
+    <string name="memo_asks_each_call">Asks each call</string>
+    <!-- What TalkBack says of a mark on Memo's line. -->
+    <string name="memo_mark_answering">Answering machine on</string>
+    <string name="memo_mark_messengers">Messenger calls on</string>
+    <!-- %1$s: the age in words, from age_words_*. -->
+    <string name="memo_mark_auto_delete">Auto-delete after %1$s</string>
+
+    <!-- Every header. -->
+    <string name="settings">Settings</string>
+    <!-- The record control, to TalkBack: a switch. -->
+    <string name="record_calls">Record calls</string>
+    <string name="tab_recordings">Recordings</string>
+    <string name="tab_calls">Calls</string>
+    <!-- The Recordings tab's number, heard as what it counts. -->
+    <plurals name="recordings_count">
+        <item quantity="one">%1$d recording</item>
+        <item quantity="other">%1$d recordings</item>
+    </plurals>
+
+    <!-- Dates, in the patterns of Java's SimpleDateFormat: d day, MMM the
+         month's short name, HH:mm the time; text in single quotes is
+         written as it is. Digits are always Latin. -->
+    <string name="date_time">HH:mm</string>
+    <!-- A day and its time, in a row a heading does not date. -->
+    <string name="date_day_and_time">d MMM, HH:mm</string>
+
+    <!-- The lists. -->
+    <string name="no_matches">No matches</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_earlier">Earlier</string>
+    <!-- Files another app named, with no time in their name. -->
+    <string name="day_other">Other recordings</string>
+    <plurals name="calls_count">
+        <item quantity="one">%1$d call</item>
+        <item quantity="other">%1$d calls</item>
+    </plurals>
+    <!-- Multitrack's day headings: recordings are the editor's clips. -->
+    <plurals name="multitrack_clips">
+        <item quantity="one">%1$d CLIP</item>
+        <item quantity="other">%1$d CLIPS</item>
+    </plurals>
+    <plurals name="multitrack_calls">
+        <item quantity="one">%1$d CALL</item>
+        <item quantity="other">%1$d CALLS</item>
+    </plurals>
+    <!-- Which way a call went, said for its arrow. -->
+    <string name="incoming">Incoming</string>
+    <string name="outgoing">Outgoing</string>
+
+    <!-- The Calls tab: what became of a call, after its length. Short: one
+         line beside the length ("3:12 · Recording was off"). -->
+    <string name="call_status_greeting_hangup">Hung up during the greeting</string>
+    <!-- As long as the caller's above: it was cut short in Deck and
+         Multitrack on a 359 dp screen. -->
+    <string name="call_status_hung_up_by_you">You hung up at the greeting</string>
+    <string name="call_status_greeting_failed">Greeting could not play</string>
+    <string name="call_status_test_call">Answering machine test</string>
+    <string name="call_status_in_trash">In Recently deleted</string>
+    <string name="call_status_deleted">Recording deleted</string>
+    <string name="call_status_out_of_reach">Recording out of reach</string>
+    <string name="call_status_skipped">Left out by your settings</string>
+    <string name="call_status_too_short">Too short</string>
+    <string name="call_status_pending">Recorded, not saved yet</string>
+    <string name="call_status_recording_off">Recording was off</string>
+    <string name="call_status_ask_first">Ask first, not recorded</string>
+    <string name="call_status_not_recorded">Not recorded</string>
+    <string name="call_status_no_recording">No recording</string>
+    <!-- A call that never connected, as the call log has it. -->
+    <string name="call_kind_no_answer">No answer</string>
+    <string name="call_kind_missed">Missed</string>
+    <string name="call_kind_declined">Declined</string>
+    <string name="call_kind_blocked">Blocked</string>
+    <string name="call_kind_voicemail">Voicemail</string>
+    <string name="call_kind_answered_elsewhere">Answered elsewhere</string>
+
+    <!-- A recording from today, where no heading says the day. %1$s: the
+         time, "16:53". -->
+    <string name="when_today">Today %1$s</string>
+
+    <!-- Buttons used across the app. -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_turn_on">Turn on</string>
+    <string name="tip_dismiss">Dismiss tip</string>
+
+    <!-- Deleting the selected recordings. The count again in the sentence:
+         a number in a title is glanced at, a number in the sentence you
+         agree to is read. %2$d: the days Recently deleted keeps them. -->
+    <plurals name="delete_selected_title">
+        <item quantity="one">Delete this recording?</item>
+        <item quantity="other">Delete %1$d recordings?</item>
+    </plurals>
+    <plurals name="delete_selected_text">
+        <item quantity="one">It goes to Recently deleted, in Settings, where it can be restored for %2$d days.</item>
+        <item quantity="other">All %1$d of them go to Recently deleted, in Settings, where they can be restored for %2$d days.</item>
+    </plurals>
+
+    <!-- The one-time offer of the call log and contacts. -->
+    <string name="call_log_offer_title">Show who called</string>
+    <string name="call_log_offer_text">JemRec can label each recording with the contact\'s name and photo, or the number if they are not in your contacts. That means permission to read your call log, which holds the name, and your contacts, which hold the photo. The call log also lets JemRec tell you if a call ever goes by unrecorded.\n\nNothing else changes, and you can say no to either.</string>
+
+    <!-- The recordings list's selection bar. -->
+    <string name="selection_cancel">Cancel selection</string>
+    <string name="selection_none">Select recordings</string>
+    <string name="selection_all">Select all</string>
+    <string name="selection_keep">Keep selected</string>
+    <string name="selection_unkeep">Stop keeping selected</string>
+    <string name="selection_delete">Delete selected</string>
+    <string name="select_tip">Tap a photo, or press and hold a call, to select recordings</string>
+
+    <!-- An empty list. %1$s: how to allow reading the old ones. -->
+    <string name="recordings_empty">No recordings yet</string>
+    <string name="recordings_empty_reinstalled">If JemRec was installed on this phone before, the calls it recorded then are still here. %1$s</string>
+    <string name="no_matches_messages">No messages match.</string>
+    <string name="no_matches_kept">No kept recordings match.</string>
+    <string name="no_matches_starred">No starred recordings match.</string>
+    <string name="no_matches_recordings">No recordings match your search or filter.</string>
+
+    <!-- The card when JemRec's notifications, or one kind of them, are off.
+         "Record this call?" and "Recording problems" are named as the
+         notification and its channel are. -->
+    <string name="notifications_off_title">Notifications are off</string>
+    <string name="notifications_off_ask_first">Ask first asks whether to record each call in a notification, so while JemRec\'s notifications are off, no call is recorded. Nor can it tell you when something stops it recording.</string>
+    <string name="notifications_off_ask_first_button">JemRec still asks with its button over calls, but cannot tell you anything: not that a call was recorded, and not when something stops it recording.</string>
+    <string name="notifications_off_records">JemRec still records your calls, but cannot tell you anything: not that a call was recorded, and not when something stops it recording.</string>
+    <string name="notifications_off_ask_title">Ask first cannot ask</string>
+    <string name="notifications_off_ask_text">Its question, \"Record this call?\", comes as a notification, and that notification is off in Android\'s settings - so no call is being recorded.</string>
+    <string name="notifications_quiet_ask_title">Ask first\'s question will not pop up</string>
+    <string name="notifications_quiet_ask_text">\"Record this call?\" is set not to pop up in Android\'s settings, so during a call it waits in the notification shade, easy to miss - and a call it is not answered for is not recorded.</string>
+    <string name="notifications_brief_ask_title">Ask first\'s question will not stay up</string>
+    <string name="notifications_brief_ask_text">JemRec\'s full-screen notifications are off in Android\'s settings, so during a call \"Record this call?\" stays on screen for a minute rather than until you answer it, then waits in the notification shade, easy to miss.</string>
+    <string name="notifications_problems_title">Problem alerts are off</string>
+    <string name="notifications_problems_text">If a call goes unrecorded, or something stops JemRec recording, it cannot tell you: its \"Recording problems\" notifications are off in Android\'s settings.</string>
+
+    <!-- The Battery setting Restricted card's button: App info is where it
+         is changed. -->
+    <string name="battery_open_app_info">Open App info</string>
+
+    <!-- The chosen folder lost. %1$s: the folder, %2$s: why such access goes. -->
+    <string name="folder_lost_title">Your recordings folder cannot be reached</string>
+    <string name="folder_lost_text">JemRec can no longer reach %1$s - %2$s. New recordings go to the standard Recordings folder until you choose it again, and the ones in it do not show here.</string>
+    <string name="folder_lost_honor">Honor\'s Phone app plays only recordings in Sounds/CallRecord.</string>
+    <string name="folder_lost_choose">Choose again</string>
+    <string name="folder_lost_standard">Use the standard folder</string>
+
+    <!-- A messenger call with nobody known, as its row is headed.
+         %1$s: the app, "WhatsApp". -->
+    <string name="messenger_call">%1$s call</string>
+
+    <!-- A recording's row, for TalkBack: what a tap does, and its state
+         while selecting. -->
+    <string name="row_play">Play</string>
+    <string name="row_pause">Pause</string>
+    <string name="row_select">Select</string>
+    <string name="row_deselect">Deselect</string>
+    <string name="row_start_selecting">Start selecting</string>
+    <string name="row_selected">Selected</string>
+    <string name="row_not_selected">Not selected</string>
+    <string name="row_favourite_contact">Favourite contact</string>
+    <string name="row_phone_call">Phone call</string>
+    <string name="row_message">Message</string>
+    <!-- A call recorded in parts. %1$d: this part, %2$d: how many. -->
+    <string name="row_part">Part %1$d of %2$d</string>
+    <string name="row_kept">Kept - tap to stop keeping</string>
+    <string name="row_keep">Keep: never auto-delete</string>
+    <string name="row_share">Share</string>
+    <string name="row_earpiece">Playing through the earpiece - tap for the loudspeaker</string>
+    <string name="row_loudspeaker">Playing through the loudspeaker - tap for the earpiece</string>
+    <string name="row_collapse">Collapse player</string>
+
+    <!-- The chips over the lists: their names on the side panel and in the
+         line that says what narrows a list. -->
+    <string name="chip_search">Search</string>
+    <string name="chip_favourites">Favourites</string>
+    <string name="chip_phone">Phone</string>
+    <string name="chip_kept">Kept</string>
+    <string name="chip_messages">Messages</string>
+    <string name="chip_not_recorded">Not recorded</string>
+    <!-- The icon chips, for TalkBack. -->
+    <string name="chip_only_favourites">Only calls with favourite contacts</string>
+    <string name="chip_only_kept_calls">Only calls whose recording is kept</string>
+    <string name="chip_only_kept">Only recordings marked to keep</string>
+    <string name="chip_only_messages">Only messages</string>
+    <string name="chip_only_not_recorded">Only calls not recorded</string>
+    <string name="chip_only_phone">Only phone calls</string>
+    <!-- %1$s: the messenger, "WhatsApp". -->
+    <string name="chip_only_app">Only %1$s calls</string>
+    <string name="chip_search_calls">Search calls</string>
+    <string name="chip_search_recordings">Search recordings</string>
+    <string name="search_hint">Search by name or number</string>
+    <string name="search_clear">Clear search</string>
+    <!-- After what narrows a list: %1$d rows shown of %2$d. -->
+    <string name="narrowed_count">%1$d of %2$d</string>
+    <string name="narrowed_show_all">Show all</string>
+
+    <!-- The Calls tab. -->
+    <string name="calls_offer_title">See every call here</string>
+    <string name="calls_offer_text">This tab is your phone\'s call log, with each call\'s recording beside it - and, for a call that was not recorded, why. It needs permission to read your call log, and your contacts for names and photos. Nothing leaves the phone.</string>
+    <string name="calls_empty">No calls in the call log yet.</string>
+    <string name="calls_no_matches_not_recorded">No unrecorded calls match.</string>
+    <string name="calls_no_matches_kept">No calls with a kept recording match.</string>
+    <string name="calls_no_matches_favourites">No calls with favourite contacts match.</string>
+    <string name="calls_no_matches">No calls match your search.</string>
+
+    <!-- Recently deleted. %1$d: the days it keeps a recording. -->
+    <plurals name="trash_empty">
+        <item quantity="one">Nothing here. Deleted recordings wait here for %1$d day, and can be restored until then.</item>
+        <item quantity="other">Nothing here. Deleted recordings wait here for %1$d days, and can be restored until then.</item>
+    </plurals>
+    <plurals name="trash_explained">
+        <item quantity="one">Each recording here is removed for good %1$d day after it was deleted. Until then, Restore puts it back in the list.</item>
+        <item quantity="other">Each recording here is removed for good %1$d days after it was deleted. Until then, Restore puts it back in the list.</item>
+    </plurals>
+    <string name="trash_restore_all">Restore all</string>
+    <string name="trash_delete_all">Delete all for good</string>
+    <string name="trash_restore">Restore</string>
+    <plurals name="trash_delete_title">
+        <item quantity="one">Delete it for good?</item>
+        <item quantity="other">Delete all %1$d for good?</item>
+    </plurals>
+    <plurals name="trash_delete_text">
+        <item quantity="one">The recording in Recently deleted is deleted now, and cannot be restored.</item>
+        <item quantity="other">All %1$d recordings in Recently deleted are deleted now, and cannot be restored.</item>
+    </plurals>
+    <string name="trash_delete_confirm">Delete for good</string>
+    <!-- When a recording leaves Recently deleted, after its length. The
+         spaces are no-break ones: wrapped, it moves to the next line whole. -->
+    <string name="trash_goes_today">goes\u00A0today</string>
+    <string name="trash_goes_tomorrow">goes\u00A0tomorrow</string>
+    <plurals name="trash_goes_in">
+        <item quantity="one">goes\u00A0in\u00A0%1$d\u00A0day</item>
+        <item quantity="other">goes\u00A0in\u00A0%1$d\u00A0days</item>
+    </plurals>
+
+    <!-- Snackbars: the answer to something the user just did. Diagnostics'
+         log keeps its own English line (ActionLog.tell). -->
+    <string name="said_no_browser">No browser on this phone to open it</string>
+    <string name="said_choose_and_allow">Choose JemRec and allow it</string>
+    <string name="said_no_overlay_page">This phone has no page to allow it on</string>
+    <string name="said_overlay_still_allowed">Android still lets JemRec display over other apps. You can take that back in its settings.</string>
+    <string name="said_could_not_add_contact">Could not add that contact</string>
+    <string name="said_folder_not_kept">Android did not let JemRec keep that folder. Recordings still go where they went.</string>
+    <string name="said_tile_added_already">It is in your Quick Settings panel already</string>
+    <string name="said_recording_gone">That recording is no longer there</string>
+    <!-- A Play or Share link, for a recording in a folder that did not answer. -->
+    <string name="said_folder_unreached">JemRec could not reach the folder that holds that recording</string>
+    <!-- TalkBack, while a list is still being read. -->
+    <string name="loading">Loading</string>
+    <string name="said_could_not_prepare_share">Could not prepare that recording to share</string>
+    <string name="said_could_not_share">Could not share that recording</string>
+    <string name="said_could_not_play">Could not play that recording</string>
+    <string name="said_no_play_in_call">A recording does not play during a call</string>
+    <string name="said_no_play_while_greeting">A recording does not play while your greeting is recorded</string>
+    <!-- %1$s: the recording's file name, %2$s: Android's reason. -->
+    <string name="said_could_not_restore">Could not restore %1$s: %2$s</string>
+    <!-- A bulk restore or delete with something failed: its parts, joined
+         by list_separator, the first letter made a capital. -->
+    <plurals name="said_moved_to_trash">
+        <item quantity="one">moved %1$d to Recently deleted</item>
+        <item quantity="other">moved %1$d to Recently deleted</item>
+    </plurals>
+    <plurals name="said_could_not_move">
+        <item quantity="one">could not move %1$d</item>
+        <item quantity="other">could not move %1$d</item>
+    </plurals>
+    <plurals name="said_restored">
+        <item quantity="one">restored %1$d</item>
+        <item quantity="other">restored %1$d</item>
+    </plurals>
+    <plurals name="said_deleted_for_good">
+        <item quantity="one">deleted for good %1$d</item>
+        <item quantity="other">deleted for good %1$d</item>
+    </plurals>
+    <plurals name="said_could_not_do">
+        <item quantity="one">could not do %1$d</item>
+        <item quantity="other">could not do %1$d</item>
+    </plurals>
+    <plurals name="said_asking_android">
+        <item quantity="one">asking Android about %1$d</item>
+        <item quantity="other">asking Android about %1$d</item>
+    </plurals>
+
+    <!-- Settings. -->
+    <string name="switch_on">ON</string>
+    <string name="switch_off">OFF</string>
+    <string name="action_done">Done</string>
+    <string name="action_back">Back</string>
+    <string name="start_fresh_title">Start fresh?</string>
+    <string name="start_fresh">Start fresh</string>
+    <string name="quality_title">Quality</string>
+    <string name="quality_intro">For calls recorded from now on. Recordings already made keep theirs.</string>
+    <string name="auto_delete_old_title">Auto-delete old recordings</string>
+    <string name="auto_delete_short_title">Auto-delete short calls</string>
+    <string name="choice_off">Off</string>
+    <plurals name="shorter_than_seconds">
+        <item quantity="one">Shorter than %1$d second</item>
+        <item quantity="other">Shorter than %1$d seconds</item>
+    </plurals>
+    <string name="play_recordings_title">Play recordings</string>
+    <string name="play_recordings_intro">Headphones or Bluetooth, when they are in, always come first. The player\'s button moves the recording playing, until the next.</string>
+    <string name="tracking_off_title">Turn off the answering machine too?</string>
+    <string name="tracking_off_text">The answering machine needs exact call tracking to answer calls, so it goes off with it. Turning tracking back on leaves the machine off: switch it on again in Answering machine.</string>
+    <string name="tracking_off_both">Turn both off</string>
+    <string name="settings_call_log_offer">Each recording labelled with the contact\'s name and photo, or the number, and a warning if a call ever goes by unrecorded. Needs your call log and contacts. Applies to recordings you already have.</string>
+    <string name="group_recording">Recording</string>
+    <string name="automatic_title">Automatic recording</string>
+    <string name="automatic_on">Without asking</string>
+    <string name="automatic_off">Asks with a notification as a call starts. Its first seconds are lost</string>
+    <string name="call_button_title">Record button over calls</string>
+    <string name="call_button_off">Asks with a button on the call screen instead of a pop-up</string>
+    <string name="call_button_automatic">Only while Automatic recording is off</string>
+    <string name="call_button_refused">Not shown: needs Display over other apps. Switch off and on to allow it</string>
+    <string name="call_button_on">Stays on the call screen until you answer it or the call ends</string>
+    <string name="whose_calls_title">Whose calls to record</string>
+    <string name="answering_machine_title">Answering machine</string>
+    <string name="messenger_calls_title">Messenger calls</string>
+    <string name="tracking_title">Exact call tracking</string>
+    <string name="tracking_on">Starts each recording at the answer, and skips calls nobody answered</string>
+    <string name="tracking_off">Recordings start when a call does, ringing included</string>
+    <string name="group_look">Look</string>
+    <string name="theme_title">Theme</string>
+    <string name="group_playing">Playing</string>
+    <string name="both_ears_title">Both sides in both ears</string>
+    <string name="both_ears_on">Each ear hears the whole call</string>
+    <string name="both_ears_off">Each side of the call in its own ear, as recorded</string>
+    <string name="group_saving">Saving</string>
+    <string name="saving_to_title">Saving to</string>
+    <string name="file_names_title">File names</string>
+    <string name="quality_summary">%1$s, about %2$d MB an hour</string>
+    <string name="auto_delete_never">Never</string>
+    <string name="auto_delete_older_than">Older than %1$s</string>
+    <string name="trash_title">Recently deleted</string>
+    <string name="trash_summary_empty">Empty</string>
+    <plurals name="trash_summary">
+        <item quantity="one">1 recording, restorable for %2$d days</item>
+        <item quantity="other">%1$d recordings, restorable for %2$d days</item>
+    </plurals>
+    <string name="group_notifications">Notifications and shortcuts</string>
+    <string name="after_call_title">Show each call when it ends</string>
+    <string name="after_call_on">A notification with Play, Share and Delete</string>
+    <string name="after_call_off">Only when a recording comes out silent</string>
+    <string name="tile_title">Quick Settings tile</string>
+    <string name="tile_added">In your Quick Settings panel</string>
+    <string name="tile_add">Turn recording on and off from the panel. Tap to add it.</string>
+    <string name="tile_drag">Edit the Quick Settings panel and drag JemRec into place</string>
+    <string name="group_debugging">Debugging</string>
+    <string name="when_off_title">When JemRec is off</string>
+    <string name="start_without_wifi_title">Start without Wi-Fi</string>
+    <string name="hide_debug_title">Hide the debugging notification</string>
+    <string name="hide_debug_summary">USB debugging stays on to record: an allowed computer can connect</string>
+    <string name="group_troubleshooting">Troubleshooting</string>
+    <string name="survive_title">Survive a restart</string>
+    <string name="survive_summary">Allow JemRec in %1$s, so it starts after a reboot and keeps running</string>
+    <string name="mono_title">Phone calls in mono</string>
+    <string name="mono_on">Both sides in one channel. Turn off if calls come out silent</string>
+    <string name="mono_off">Turn on if phone calls have only your voice</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="recorder_running">Recorder running</string>
+    <string name="recorder_not_running">Recorder not running</string>
+    <string name="recorder_checking">Checking the recorder</string>
+    <string name="start_fresh_summary">Set JemRec up again from the first step. Your recordings are kept.</string>
+    <string name="group_about">About</string>
+    <string name="version_title">JemRec version</string>
+    <string name="newest_title">Newest version</string>
+    <string name="newest_summary">On GitHub, in your browser</string>
+    <plurals name="kept_and_trash">
+        <item quantity="one">Recordings you mark to keep are never removed. Anything removed waits in Recently deleted for %1$d day first.</item>
+        <item quantity="other">Recordings you mark to keep are never removed. Anything removed waits in Recently deleted for %1$d days first.</item>
+    </plurals>
+    <string name="play_loudspeaker">Loudspeaker</string>
+    <string name="play_loudspeaker_and_ear">Loudspeaker, earpiece at your ear</string>
+    <string name="play_earpiece">Earpiece</string>
+    <string name="play_loudspeaker_detail">Holding the phone to your ear changes nothing</string>
+    <string name="play_loudspeaker_and_ear_detail">Hold the phone to your ear for the earpiece, lower it for the loudspeaker</string>
+    <string name="play_earpiece_detail">Never moves to the loudspeaker by itself</string>
+    <string name="grant_no_answer">Not turned on: the recorder did not answer. Try again once it runs</string>
+    <string name="grant_refused">Not turned on: Android refused it</string>
+    <string name="keep_paired_refused">Could not change this: Android refused it</string>
+    <string name="keep_paired_turns_on">Turns on when the recorder is running again</string>
+    <string name="keep_paired_turns_off">Turns off when the recorder is running again</string>
+    <string name="keep_paired_on">Keeps every pairing and allowed computer. Off drops old ones at once</string>
+    <plurals name="keep_paired_off">
+        <item quantity="one">Android forgets JemRec\'s pairing %1$d day after it is made: pair again</item>
+        <item quantity="other">Android forgets JemRec\'s pairing %1$d days after it is made: pair again</item>
+    </plurals>
+    <string name="quality_smallest">Smallest</string>
+    <string name="quality_standard">Standard</string>
+    <string name="quality_high">High</string>
+    <string name="quality_highest">Highest</string>
+    <string name="quality_detail">%1$d kbps, about %2$d MB an hour.</string>
+    <string name="quality_detail_smallest">%1$d kbps, about %2$d MB an hour. The two sides of a call may blend into one.</string>
+    <string name="quality_detail_highest">%1$d kbps, about %2$d MB an hour, as every recording was before JemRec 1.2.</string>
+    <string name="file_names_date">Date and time</string>
+    <string name="file_names_caller">With the caller</string>
+    <string name="file_names_number">With the phone number</string>
+    <string name="file_names_honor">For Honor\'s Phone app</string>
+    <string name="file_names_needs_call_log">Needs your call log. Named by date and time until then.</string>
+    <string name="file_names_not_in_honor">Not saving to %1$s yet</string>
+    <string name="rules_asks">Not used for recording while Automatic recording is off</string>
+    <string name="rules_asks_sentence">JemRec asks about each call, so for now this decides only whom the answering machine answers, if it is on.</string>
+    <string name="rules_every">Every call</string>
+    <string name="rules_every_sentence">Every call is recorded.</string>
+    <string name="rules_contacts">Your contacts, not other numbers</string>
+    <string name="rules_contacts_sentence">Calls with your contacts are recorded. Other numbers are not.</string>
+    <plurals name="rules_all_but">
+        <item quantity="one">Everyone but 1 contact</item>
+        <item quantity="other">Everyone but %1$d contacts</item>
+    </plurals>
+    <plurals name="rules_all_but_sentence">
+        <item quantity="one">Every call is recorded, except calls with 1 contact.</item>
+        <item quantity="other">Every call is recorded, except calls with %1$d contacts.</item>
+    </plurals>
+    <plurals name="rules_contacts_but">
+        <item quantity="one">Your contacts but 1 contact, not other numbers</item>
+        <item quantity="other">Your contacts but %1$d contacts, not other numbers</item>
+    </plurals>
+    <plurals name="rules_contacts_but_sentence">
+        <item quantity="one">Calls with your contacts are recorded, except 1 contact. Other numbers are not.</item>
+        <item quantity="other">Calls with your contacts are recorded, except %1$d contacts. Other numbers are not.</item>
+    </plurals>
+    <string name="rules_strangers">Only numbers not in your contacts</string>
+    <string name="rules_strangers_sentence">Only calls with numbers not in your contacts are recorded.</string>
+    <plurals name="rules_some_and_strangers">
+        <item quantity="one">1 contact, and numbers not in your contacts</item>
+        <item quantity="other">%1$d contacts, and numbers not in your contacts</item>
+    </plurals>
+    <plurals name="rules_some_and_strangers_sentence">
+        <item quantity="one">Calls with 1 contact, and with numbers not in your contacts, are recorded.</item>
+        <item quantity="other">Calls with %1$d contacts, and with numbers not in your contacts, are recorded.</item>
+    </plurals>
+    <plurals name="rules_some">
+        <item quantity="one">Only 1 contact</item>
+        <item quantity="other">Only %1$d contacts</item>
+    </plurals>
+    <plurals name="rules_some_sentence">
+        <item quantity="one">Only calls with 1 contact are recorded.</item>
+        <item quantity="other">Only calls with %1$d contacts are recorded.</item>
+    </plurals>
+    <string name="rules_nothing">No call will be recorded</string>
+    <string name="rules_nothing_sentence">As set, no call will be recorded.</string>
+    <string name="rules_list_add_unanswered">Add the contacts the answering machine should not answer.</string>
+    <string name="rules_list_add_answered">Add the contacts the answering machine should answer.</string>
+    <string name="rules_list_unanswered">The answering machine should not answer these contacts</string>
+    <string name="rules_list_answered">The answering machine should answer these contacts</string>
+    <string name="rules_list_add_left_out">Add the contacts whose calls to leave out.</string>
+    <string name="rules_list_add_recorded">Add the contacts whose calls to record.</string>
+    <string name="rules_list_left_out">Calls with these contacts are not recorded</string>
+    <string name="rules_list_recorded">Calls with these contacts are recorded</string>
+    <string name="rules_footer_ask_first">With Automatic recording on, this also decides which calls are recorded.</string>
+    <string name="rules_footer_tracking">JemRec looks up who a call is with as it rings, and one left out here leaves no recording. If the lookup fails, the call is recorded.</string>
+    <string name="rules_footer_call_log">Who a call was with is only known once it ends, from the call log. So one left out here is recorded all the same, and deleted as it ends, before it is saved. If the call log has no entry for it, or another call came during it, the recording stays.</string>
+    <string name="rules_without_permission">No call is left out. To leave some out - record only your contacts\' calls, say, or everyone\'s but a few people\'s - JemRec needs to read your call log and contacts, to tell who a call was with.</string>
+    <string name="rules_without_permission_ask_first">%1$s For that, JemRec needs to read your call log and contacts, to tell who is calling.</string>
+    <string name="rules_without_permission_nobody">%1$s Until it can, the answering machine answers nobody.</string>
+    <string name="port_named">Port %1$d</string>
+    <string name="port_unnamed">The port</string>
+    <string name="port_not_closed_debugging">%1$s would not close. Debugging opens it until a restart</string>
+    <string name="port_not_closed">%1$s would not close. It stays open until a restart</string>
+    <string name="port_opens_with_debugging">%1$s opens with debugging until JemRec is next on Wi-Fi</string>
+    <string name="port_stays_open">%1$s stays open until JemRec is next on Wi-Fi, or a restart</string>
+    <string name="port_theirs_debugging">%1$s is not JemRec\'s. Debugging opens it until a restart</string>
+    <string name="port_theirs">%1$s is not JemRec\'s: open to any network until a restart</string>
+    <string name="start_without_wifi_off">Turn JemRec on with no Wi-Fi. Opens a debugging port to any network</string>
+    <string name="port_opens_again">%1$s opens again as JemRec turns on, with or without Wi-Fi</string>
+    <string name="port_open">%1$s is open to any network. Each restart needs Wi-Fi once</string>
+    <string name="port_not_opened">%1$s would not open. JemRec asks again after a restart</string>
+    <string name="start_without_wifi_waiting">Opens a debugging port the next time JemRec starts on Wi-Fi</string>
+    <string name="messengers_need_14">Needs Android 14 or later</string>
+    <string name="messengers_none_installed">None of the supported apps is installed</string>
+    <string name="folder_standard">The phone\'s standard Recordings folder. Any file manager or music app can open these.</string>
+    <string name="folder_chosen_lost">A folder you chose - but JemRec can no longer reach it: %1$s. Until you choose it again, new recordings go to the standard Recordings folder, and the ones in it do not show.</string>
+    <string name="folder_chosen">A folder you chose.</string>
+    <string name="folder_change">Change</string>
+    <string name="folder_use_default">Use default</string>
+    <string name="file_names_date_detail">When the call began, and which way it went.</string>
+    <string name="file_names_caller_detail">The same, then the contact\'s name or the number - easier to find in a file manager or on a computer.</string>
+    <string name="file_names_number_detail">The same, then the number with its country code, even a contact\'s - for a program that sorts recordings by number. A hidden number leaves the date and time; a messenger call has no number, so its name ends with the app.</string>
+    <string name="file_names_honor_detail">The name Honor\'s own recorder uses. Honor\'s Phone app then shows a play button on the call in its history - as long as the recordings are in %1$s.</string>
+    <string name="file_names_new_only">New recordings only: the ones you have keep their names.</string>
+    <string name="file_names_needs_call_log_detail">Needs your call log, to know who each call was with. Until then, recordings are named by date and time.</string>
+    <string name="file_names_choose_honor">Recordings are not going to %1$s yet. Choose it, then tap Use this folder and Allow.</string>
+    <string name="file_names_choose_folder">Choose the folder</string>
+    <string name="rules_your_contacts">Your contacts</string>
+    <string name="rules_contacts_all">All</string>
+    <string name="rules_contacts_all_but">All but</string>
+    <string name="rules_contacts_only">Only</string>
+    <string name="rules_contacts_none">None</string>
+    <string name="rules_remove">Remove %1$s</string>
+    <string name="rules_add_contact">Add a contact</string>
+    <string name="rules_everyone_else">Everyone else</string>
+    <string name="rules_other_numbers">Numbers not in your contacts</string>
+    <string name="rules_hidden_numbers">And hidden numbers</string>
+    <string name="list_and">and</string>
+    <string name="list_or">or</string>
+    <string name="messengers_not_here">%1$s calls cannot be recorded on this phone: its Android does not let the recorder copy another app\'s call audio. Android allows it from version 14.</string>
+    <string name="messengers_none_here">None of %1$s is on this phone.</string>
+    <string name="messengers_record_in">Record calls in</string>
+    <string name="messengers_caller_names">Caller names</string>
+    <string name="messengers_names_from">From each app\'s call notification</string>
+    <string name="messengers_footer_recorded">Both sides are recorded, the way phone calls are. Each app is off until you turn it on. An app can refuse to let its calls be recorded, and Android honours that. Their recordings are in Recordings, marked with the app\'s icon; Whose calls to record does not apply to them - the switch for each app is the rule.</string>
+    <string name="messengers_footer_names">These are not phone calls, so JemRec does not look them up in the call log; only the app\'s own call notification says who it was. Reading it takes notification access, which Android grants to all notifications - JemRec keeps just the caller\'s name, from these apps\' call notifications.</string>
+    <string name="adb_session_open">ADB session open. Only needed to start the recorder.</string>
+    <string name="adb_session_none">No ADB session. Normal - it is only needed to start the recorder, which then runs without it.</string>
+    <string name="self_test">Self-test</string>
+    <string name="start_recorder">Start recorder</string>
+    <string name="copy_report_title">Copy a report</string>
+    <string name="copy_report_summary">This phone and how its last call was recorded, for a report on GitHub. No names or numbers</string>
+    <string name="start_fresh_hands_back">JemRec will hand back the permissions you allowed, turn Wireless debugging off, forget its pairing and stop the recorder. Setup starts again from the first step.\n\n%1$s</string>
+    <string name="start_fresh_android_12">JemRec will turn Wireless debugging off, forget its pairing and stop the recorder. Setup starts again from the first step.\n\nAndroid 12 does not let an app hand back the permissions you allowed: take them back in Android\'s settings, App info, Permissions, if you want them gone. %1$s</string>
+    <string name="start_fresh_rest">What setup granted over debugging - changing settings, and notification access - stays until you uninstall JemRec, which does not use it until you set it up again.\n\nThe app will close. Open it again to set it up.\n\nYour recordings are NOT deleted.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_summary_system">system default</string>
+    <string name="theme_summary_light">light</string>
+    <string name="theme_summary_dark">dark</string>
+    <string name="theme_memo">Calm and simple, one big record button</string>
+    <string name="theme_deck">A pocket recorder, an LCD and a REC key</string>
+    <string name="theme_multitrack">A sound editor, a colour for each caller</string>
+    <string name="theme_intro">All three work the same; only the look changes.</string>
+    <string name="theme_light_or_dark">Light or dark</string>
+    <string name="theme_follows_phone">Notifications and the tile always follow the phone.</string>
+    <string name="off_keep_debugging">Keep debugging on</string>
+    <string name="off_hide_developer_options">Hide Developer options</string>
+    <string name="off_all_debugging">Turn all debugging off</string>
+    <string name="off_switches_off">Switches off:</string>
+    <string name="off_back_on">Back on:</string>
+    <string name="off_nothing_else">nothing else</string>
+    <string name="off_back_instantly">instantly, anywhere</string>
+    <string name="off_developer_options">Developer options</string>
+    <string name="off_developer_options_usb">Developer options, USB debugging</string>
+    <string name="off_back_anywhere_slow">anywhere, about 15 s</string>
+    <string name="off_back_wifi">needs Wi-Fi, about 15 s</string>
+    <string name="off_footer_banks">Some banking apps won\'t open while Developer options or debugging is on. Try Hide Developer options first; if your bank still refuses, Turn all debugging off. Turning JemRec back on switches back on what it switched off.</string>
+    <string name="off_footer_wireless">Wireless debugging is off while JemRec runs: JemRec switches it on only for the few seconds it takes to start its recorder. If you switch it on yourself, the last two choices switch it off too.</string>
+    <string name="off_footer_port_open">%1$s stays open until the phone restarts - while JemRec is off too, unless Turn all debugging off goes with it.</string>
+    <string name="off_footer_start_without_wifi">With Start without Wi-Fi on, %1$s stays open while JemRec is off, unless Turn all debugging off goes with it.</string>
+    <string name="port_jemrecs">JemRec\'s debugging port</string>
+    <string name="off_footer_away_from_wifi">To turn back on away from Wi-Fi after Turn all debugging off, switch on Start without Wi-Fi in Settings, under Debugging.</string>
+    <string name="off_footer_off_now">JemRec is off now, so a new choice applies the next time you turn it off.</string>
+    <string name="port_words">debugging port %1$d</string>
+    <string name="port_words_unnamed">the debugging port</string>
+    <string name="keep_paired_title">Keep JemRec paired</string>
+
+    <!-- Setup, pairing and the recorder (step 3c). -->
+    <string name="autostart_any">the app\'s start-up settings</string>
+    <string name="autostart_generic">Start-up settings</string>
+    <string name="autostart_app_launch">App launch</string>
+    <string name="autostart_xiaomi">Autostart</string>
+    <string name="autostart_oppo">Startup manager</string>
+    <string name="autostart_vivo">Background start-up</string>
+    <string name="autostart_samsung">Battery</string>
+    <string name="autostart_do_protect">Find JemRec and switch it on, so it is protected.</string>
+    <string name="autostart_do_manual">Find JemRec, switch it to Manage manually, and leave its switches on.</string>
+    <string name="autostart_do_switch">Find JemRec and turn its switch on.</string>
+    <string name="autostart_do_samsung">Open Background usage limits, then Never sleeping apps, and add JemRec.</string>
+    <string name="autostart_do_any">Find JemRec and allow it to start and run in the background.</string>
+    <string name="menu_additional_settings">Additional settings</string>
+    <string name="menu_system_updates">System &amp; updates</string>
+    <string name="menu_system">System</string>
+    <string name="menu_developer_options">Developer options</string>
+    <string name="menu_under">under %1$s</string>
+    <string name="menu_top_level">in the main Settings list</string>
+    <string name="grant_switch">Disable system optimization, at the end of the Apps section (on older phones: Disable permission monitoring; where it says just Permission monitoring, turn that off instead). Not there? Set the phone\'s language to English, turn it on, then set the language back</string>
+    <string name="shell_grant_refused">Android would not let JemRec change debugging settings.</string>
+    <string name="shell_grant_not_given">Android did not give JemRec the permission to change debugging settings, and did not say why.</string>
+    <string name="grant_todo_switch">This phone needs one more switch on first. In Developer options, turn on %1$s. Then tap Try again, and leave it that way afterwards.</string>
+    <string name="grant_todo_restart">The switch for it in Developer options is already set, so restart the phone, then open JemRec on Wi-Fi and tap Try again.</string>
+    <string name="grant_todo_xiaomi">Turn on \"USB debugging (Security settings)\" in Developer options, then tap Try again.</string>
+    <string name="grant_todo_any">Some phones keep a switch for it in Developer options: Disable system optimization or Disable permission monitoring on OPPO, OnePlus and realme, \"USB debugging (Security settings)\" on Xiaomi. Turn on the one this phone has, then tap Try again.</string>
+    <string name="setup_lost_connection">JemRec lost its connection to this phone (%1$s). Check that Wireless debugging is still on, then tap Try again.</string>
+    <string name="daemon_no_adb">ADB is not connected, so the daemon cannot be started. Connect once over Wi-Fi; after that recording needs no network.</string>
+    <string name="setup_went_wrong">something went wrong</string>
+    <string name="pair_no_dialog">No pairing dialog found. Open it in Settings and tap Enter code again.</string>
+    <string name="pair_failed">Pairing failed. Reopen the dialog for a fresh code and try again.</string>
+    <string name="pair_starting">Paired. Starting the recorder…</string>
+    <string name="pair_not_started">Paired, but the recorder did not start. Reopen JemRec - it will finish on its own.</string>
+    <string name="pair_both_off">Paired! In Developer options turn on USB debugging and Wireless debugging - any order. I connect the moment both are on.</string>
+    <string name="pair_usb_off">Paired! USB debugging switched itself off - turn it on again (a couple of rows above Wireless debugging). Connecting meanwhile…</string>
+    <string name="pair_wd_off_check_usb">Paired! Wireless debugging is off - turn it on again, and USB debugging too if it is not on. I connect the moment it is on.</string>
+    <string name="pair_wd_off">Paired! Wireless debugging switched itself off - turn it on again. I connect the moment it is on.</string>
+    <string name="pair_connecting_check_usb">Paired. Connecting… If this takes long, check that USB debugging is on too.</string>
+    <string name="pair_connecting">Paired. Connecting…</string>
+    <string name="pair_pairing">Pairing…</string>
+    <string name="pair_not_six_digits">That was not six digits. Try again.</string>
+    <string name="pair_timed_out_pairing">Pairing did not finish in time. Reopen the dialog for a fresh code and try again.</string>
+    <string name="pair_timed_out_connecting">Paired! I could not connect in time. Reopen JemRec to finish - it will say which switch to turn on. No need to pair again.</string>
+    <string name="pair_timed_out_finishing">Paired, but setup did not finish in time. Reopen JemRec - it will finish on its own. No need to pair again.</string>
+    <string name="pair_went_wrong">Something went wrong: %1$s</string>
+    <string name="pairing_channel">Pairing</string>
+    <string name="pairing_title">JemRec — pairing</string>
+    <string name="pairing_short">Open the pairing dialog, then type the code here.</string>
+    <string name="pairing_long">In Settings, open Wireless debugging and tap \"Pair device with pairing code\". Then swipe this shade down over it and type the six digits here — you never have to leave the dialog.</string>
+    <string name="pairing_code_label">6-digit code</string>
+    <string name="pairing_enter_code">Enter code</string>
+    <string name="health_title">JemRec is not recording calls</string>
+    <string name="health_needs_wifi">Calls are not being recorded until the phone is on Wi-Fi for a few seconds. Any network will do - it does not need internet. JemRec restarts on its own.</string>
+    <string name="health_network_not_allowed">Android has not allowed Wireless debugging on this Wi-Fi, and JemRec needs it for a few seconds to restart the recorder. Tap %1$s, tick Always allow on this network, and tap Allow.</string>
+    <string name="health_cannot_connect">JemRec cannot connect to Wireless debugging. The phone may have forgotten its pairing. Pairing again takes a minute.</string>
+    <string name="health_cannot_start">JemRec could not restart the recorder on this network. Open JemRec, or try another Wi-Fi network.</string>
+    <string name="bg_stopped_title">JemRec was stopped in the background</string>
+    <string name="bg_stopped_text">This phone stopped JemRec in the background, so a call could go unrecorded.</string>
+    <string name="bg_held_title">JemRec was held back in the background</string>
+    <plurals name="bg_held_text">
+        <item quantity="one">This phone kept JemRec from restarting the recorder for about %1$d min, so a call could go unrecorded.</item>
+        <item quantity="other">This phone kept JemRec from restarting the recorder for about %1$d min, so a call could go unrecorded.</item>
+    </plurals>
+    <string name="bg_fix">%1$s Tap %2$s below. %3$s</string>
+    <string name="tile_on">Recording calls</string>
+    <string name="tile_off_debugging_off">Off, debugging off</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_said_on">JemRec, recording calls</string>
+    <string name="tile_said_off_debugging_off">JemRec, off, with debugging off</string>
+    <string name="tile_said_off">JemRec, off</string>
+    <string name="setup_one_question">One question</string>
+    <string name="setup_title">Set up JemRec</string>
+    <string name="setup_one_question_why">JemRec now asks this once of everyone.</string>
+    <string name="setup_intro">A few short steps, all on this phone.</string>
+    <string name="setup_permissions_title">Allow permissions</string>
+    <string name="setup_permissions_do">Tap Allow below, then Allow to each question Android asks.</string>
+    <string name="setup_permissions_why">They let JemRec show you when a call is being recorded, and find recordings it made before. It never uses your microphone.</string>
+    <string name="setup_debugging_title">USB debugging stays on</string>
+    <string name="setup_debugging_what">JemRec records through Android\'s debugging tools, so USB debugging stays on for as long as it is installed. If it is turned off, JemRec turns it back on. Wireless debugging is on only for the few seconds JemRec takes to start its recorder; if you switch it on yourself, JemRec leaves it on.</string>
+    <string name="setup_debugging_risk">While USB debugging is on, a computer you have allowed before can connect over a cable; while Wireless debugging is on, a computer paired with this phone can connect on the same Wi-Fi. To switch debugging off for good, uninstall JemRec first.</string>
+    <string name="setup_debug_notification_ask">Android shows a notification each time JemRec connects to start its recorder, and while a computer\'s cable is in. Should JemRec hide it?</string>
+    <string name="setup_debug_notification_hidden">Hidden, nothing on screen reminds you that debugging is on. You can change this later in Settings.</string>
+    <string name="setup_keep_it">Keep it</string>
+    <string name="setup_hide_it">Hide it</string>
+    <plurals name="setup_keep_paired_why">
+        <item quantity="one">Android forgets JemRec\'s pairing %1$d day after it is made. Calls are still recorded, but the next time the recorder has to start again - after the phone restarts, say - you would have to pair again.</item>
+        <item quantity="other">Android forgets JemRec\'s pairing %1$d days after it is made. Calls are still recorded, but the next time the recorder has to start again - after the phone restarts, say - you would have to pair again.</item>
+    </plurals>
+    <string name="setup_keep_paired_how">JemRec can turn Android\'s pairing timeout off - Disable adb authorization timeout, in Developer options on phones that show it - so no pairing is forgotten, nor a computer you allowed for USB debugging. You can change this later in Settings.</string>
+    <string name="setup_leave_it">Leave it</string>
+    <string name="setup_keep_it_paired">Keep it paired</string>
+    <string name="setup_background_title">Let JemRec keep running</string>
+    <string name="setup_background_why">This phone can stop apps in the background to save power. If it stops JemRec, a call can go unrecorded until you open the app again.</string>
+    <string name="setup_tap_below">Tap %1$s below.</string>
+    <string name="setup_background_back">Come back to JemRec - it moves on by itself.</string>
+    <string name="setup_background_once">JemRec cannot check this setting, so it only asks once. You can change it later from Settings.</string>
+    <string name="setup_devopts_title">Turn on Developer options</string>
+    <string name="setup_devopts_calm">This sounds technical. It is not, and nothing about your phone changes.</string>
+    <string name="setup_about_phone">About phone</string>
+    <string name="setup_devopts_build_number">Find Build number and tap it seven times. On some phones it sits inside Software information or Version, or the row itself is called OS version.</string>
+    <string name="setup_devopts_pin">Type your PIN if asked.</string>
+    <string name="setup_devopts_back">Come back to JemRec - it notices on its own.</string>
+    <string name="setup_devopts_worked">A message saying you are now a developer means it worked.</string>
+    <string name="setup_devopts_hidden">Some phones do not tell JemRec when Developer options are on. If yours are on and this card is still here, carry on.</string>
+    <string name="setup_devopts_on_already">They are on already</string>
+    <string name="setup_pair_title">Pair with this phone</string>
+    <string name="setup_pair_title_switches">Turn on debugging and pair</string>
+    <string name="setup_pairing_lost">Wireless debugging no longer lets JemRec in, as happens once its pairing is deleted. Pair again to record calls; your recordings and settings stay as they are.</string>
+    <plurals name="setup_pairing_lost_timeout">
+        <item quantity="one">Wireless debugging no longer lets JemRec in, as happens once its pairing is deleted. Android deletes it %1$d day after it is made, unless Keep JemRec paired is on in Settings. Pair again to record calls; your recordings and settings stay as they are.</item>
+        <item quantity="other">Wireless debugging no longer lets JemRec in, as happens once its pairing is deleted. Android deletes it %1$d days after it is made, unless Keep JemRec paired is on in Settings. Pair again to record calls; your recordings and settings stay as they are.</item>
+    </plurals>
+    <string name="setup_pair_why_notification">Android shows the pairing code in a small window that closes if you leave Settings, so you type it into the JemRec notification instead.</string>
+    <string name="setup_pair_wifi_first">Be on Wi-Fi first: Wireless debugging only stays on with Wi-Fi.</string>
+    <string name="setup_pair_oplus_switch">This phone will not let JemRec finish setting up until one more switch is on, in Developer options too: %1$s. Leave it that way afterwards.</string>
+    <string name="setup_pair_notifications_off">JemRec\'s notifications are turned off, so the code box cannot appear. Turn them on first.</string>
+    <string name="setup_pair_step_open">Tap Open settings below, open Wireless debugging (search Settings for it if needed) and tap Pair device with pairing code. Leave the code window open.</string>
+    <string name="setup_pair_step_pair">Open Wireless debugging and tap Pair device with pairing code. Leave the code window open.</string>
+    <string name="setup_pair_step_code">Swipe down from the top of the screen, tap Enter code on the JemRec notification, type the six digits and send.</string>
+    <string name="setup_pair_step_next">The notification says what happens next. If a switch went off, turn it back on - it connects by itself, no new code needed. When it says done, come back here.</string>
+    <string name="setup_pair_waiting">The JemRec notification is already waiting for you - if it slides away, swipe down again.</string>
+    <string name="setup_pair_lasts_for_good">You only do this once; the phone remembers it after restarts.</string>
+    <plurals name="setup_pair_lasts_days">
+        <item quantity="one">The phone remembers it after restarts, for %1$d day - unless Keep JemRec paired is on in Settings.</item>
+        <item quantity="other">The phone remembers it after restarts, for %1$d days - unless Keep JemRec paired is on in Settings.</item>
+    </plurals>
+    <string name="action_open_settings">Open settings</string>
+    <string name="setup_pair_show_field">Show the code field again</string>
+    <string name="setup_connect_title">Finish connecting</string>
+    <string name="setup_connect_paired">Already paired - JemRec only needs to reach this phone once. You will not pair again.</string>
+    <string name="setup_connect_stay">Stay on that screen a few seconds so JemRec connects, then come back here.</string>
+    <string name="setup_connect_refused">Wireless debugging answers, but turns JemRec away, as it does once a pairing is deleted. Pair again; nothing else is lost.</string>
+    <string name="setup_connect_wd_unproved">Wireless debugging is on, and something answers for Wireless debugging, but JemRec could not confirm it is this phone\'s own.</string>
+    <string name="setup_connect_wd_not_found">Wireless debugging is on, but nothing on this phone answers for Wireless debugging.</string>
+    <string name="setup_connect_both_unproved">Both switches are on, and something answers for Wireless debugging, but JemRec could not confirm it is this phone\'s own.</string>
+    <string name="setup_connect_both_not_found">Both switches are on, but nothing on this phone answers for Wireless debugging.</string>
+    <string name="setup_connect_cycle_check_usb">In Settings, turn Wireless debugging off and on again, and check that USB debugging is on - JemRec connects while you are there - then come back.</string>
+    <string name="setup_connect_cycle">In Settings, turn Wireless debugging off and on again - JemRec connects while you are there - then come back.</string>
+    <string name="setup_connect_unreached_check_usb">Wireless debugging is on, but JemRec could not reach this phone just now. Check that USB debugging is on too, then tap Try again.</string>
+    <string name="setup_connect_unreached">Both switches are on, but JemRec could not reach this phone just now. Tap Try again.</string>
+    <string name="action_try_again">Try again</string>
+    <string name="setup_finishing_title">Almost done</string>
+    <string name="setup_finishing">Paired. JemRec is starting the recorder now. This takes a few seconds, and there is nothing left for you to do.</string>
+    <string name="setup_finish_failed">Paired, but starting the recorder did not work: %1$s</string>
+    <string name="setup_step_devopts">Tap Open settings below and search for Developer options - usually %1$s.</string>
+    <string name="setup_step_devopts_off">Not there? Turn them on first: About phone, then tap Build number seven times.</string>
+    <string name="setup_switches_both">Turn on USB debugging and Wireless debugging - both, in any order. No cable needed.</string>
+    <string name="setup_switches_usb">Turn on USB debugging too - Wireless debugging is already on. No cable needed.</string>
+    <string name="setup_switches_wd_and_usb">Turn on Wireless debugging, and USB debugging if it is not on yet - in any order. No cable needed.</string>
+    <string name="setup_switches_check_usb">Check that USB debugging is on too - Wireless debugging is. No cable needed.</string>
+    <string name="setup_switches_wd">Turn on Wireless debugging too - USB debugging is already on.</string>
+    <string name="setup_switches_flip">If a switch already looks on, turn it off and on once.</string>
+    <string name="setup_switches_usb_drops">Some phones switch USB debugging off each time Developer options opens - if it is off again when you come back to that screen, turn it on again.</string>
+    <string name="setup_switches_always_allow">If asked to allow this network, tick Always allow.</string>
+
+    <!-- The answering machine (step 3d). -->
+    <string name="answer_blocked_checks">Run the checks below first</string>
+    <string name="answer_blocked_failed">This phone failed the checks below</string>
+    <string name="answer_blocked_tracking">Needs exact call tracking, in Settings</string>
+    <string name="answer_blocked_greeting">Record a greeting first</string>
+    <string name="answer_pick_up_later">the recorder will pick up the answering machine at JemRec\'s next check, usually within 15 minutes</string>
+    <string name="answer_take_no_recorder">The recorder could not start recording. Is it running?</string>
+    <string name="answer_take_in_call">Not during a call: the call keeps the microphone. Record it after the call.</string>
+    <string name="answer_take_phantom_call">The recorder thinks a call is still going on, and none is. Run Diagnostics\' Self-test.</string>
+    <string name="answer_take_cut_by_call">The take stopped for a call, and was not kept. Record it again after the call.</string>
+    <string name="answer_take_nothing">Nothing was recorded. Try again.</string>
+    <string name="answer_take_not_saved">The greeting could not be saved. Is the phone\'s storage full?</string>
+    <string name="answer_greeting_later">the recorder will get the new greeting at JemRec\'s next check, usually within 15 minutes</string>
+    <string name="answer_greeting_when_on">the recorder will get the new greeting once the answering machine is on</string>
+    <string name="answer_take_not_sent">The recorder did not send the take. Try again.</string>
+    <string name="answer_take_silent">Nothing was heard. Hold the phone as for a call, and speak.</string>
+    <string name="answer_take_too_short">That was too short for a greeting. Try again.</string>
+    <string name="answer_greeting_drop_later">the recorder will drop the greeting at JemRec\'s next check, usually within 15 minutes</string>
+    <string name="answer_checks_need_recorder">the answering machine\'s checks need the recorder running</string>
+    <string name="answer_test_paused">no test call for a day after an emergency call - unless you answer again now</string>
+    <string name="answer_test_emergency">an emergency number is never called for a test</string>
+    <string name="answer_test_arming">a test call is being armed already</string>
+    <string name="answer_test_last_unread">the last test call is read first; start the next one when it is</string>
+    <string name="answer_arm_bad_number">that number cannot be dialled</string>
+    <string name="answer_arm_no_greeting">the recorder does not have your greeting yet - try again in a moment</string>
+    <string name="answer_arm_busy">the last test call is still going on</string>
+    <string name="answer_arm_unanswered_in">the recorder did not answer, and may have armed the test all the same: a call in the next three minutes may be answered with your greeting, unread</string>
+    <string name="answer_arm_unanswered_out">the recorder did not answer, and may be placing the call all the same; how it goes is not read</string>
+    <string name="answer_arm_failed">the recorder could not arm a test call</string>
+    <string name="answer_test_recorder_restarted">the recorder restarted, so no test call is armed now</string>
+    <string name="answer_test_lost">the recorder no longer has this test call</string>
+    <string name="answer_test_none_came">no test call came</string>
+    <string name="answer_test_stopped">the recording stopped during the test call, so a message could be cut short or lost</string>
+    <string name="answer_test_unmuted">the microphone did not stay muted, so the caller would hear the room</string>
+    <string name="answer_route_other">the greeting did not reach the call; the next test tries the other way</string>
+    <string name="answer_carrier_no_answer">no answer came from the recorder; ask your carrier again to see if it took</string>
+    <string name="answer_carrier_off">your carrier\'s voicemail is off, so there was nothing to change</string>
+    <string name="answer_carrier_unreadable">the phone\'s forwarding could not be read, so nothing was changed</string>
+    <string name="answer_carrier_unsaid">your carrier did not say when its voicemail answers, so nothing was changed</string>
+    <string name="answer_carrier_timeout">no answer came in time</string>
+    <string name="answer_carrier_fdn">the phone\'s fixed dialing numbers did not allow the change</string>
+    <string name="answer_carrier_unsupported">this phone or carrier does not take this change</string>
+    <string name="answer_carrier_failed">the change did not go through, and no reason was given</string>
+    <string name="answer_carrier_cannot">the recorder could not make the change on this phone</string>
+
+    <!-- The answering machine's screen (step 3d). -->
+    <string name="messages_stopped">Recording stopped in the %1$s test</string>
+    <string name="messages_silent">Silent after the beep in the %1$s test</string>
+    <string name="messages_mixer">%1$s. Phone calls in mono is not used for these calls.</string>
+    <string name="messages_no_mono">%1$s, and this phone would not record it in mono.</string>
+    <string name="messages_stopped_mono_off">%1$s. Switch off Phone calls in mono, then test again.</string>
+    <string name="messages_stopped_mono_on">%1$s. Switch on Phone calls in mono, then test again.</string>
+    <string name="messages_silent_mono_off">%1$s. If the caller spoke, switch off Phone calls in mono.</string>
+    <string name="messages_silent_mono_on">%1$s. If the caller spoke, switch on Phone calls in mono.</string>
+    <string name="checks_no_mute">This phone does not let the recorder mute your microphone, so a caller would hear the room.</string>
+    <string name="checks_no_calls">The recorder cannot tell when another app is in a call here, so it would never answer.</string>
+    <string name="checks_no_permission">The recorder lacks a permission it needs here.</string>
+    <string name="checks_no_output">This phone has no way to play a greeting into a call: its audio has no in-call music output.</string>
+    <string name="call_type_wifi">Wi-Fi Calling</string>
+    <string name="call_type_unknown">an unknown call type</string>
+    <string name="tested_works">Works on %1$s</string>
+    <string name="tested_likely">Very likely works on %1$s</string>
+    <string name="tested_fails">Does not work on %1$s</string>
+    <plurals name="tested_unfinished">
+        <item quantity="one">Test on %1$s did not finish</item>
+        <item quantity="other">Tests on %1$s did not finish</item>
+    </plurals>
+    <string name="answer_after_title">Answer after</string>
+    <string name="answer_after_intro">How long it rings before JemRec answers. Your carrier\'s own voicemail, if you have it, must wait longer.</string>
+    <plurals name="answer_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="answer_dnd_title">With Do Not Disturb on</string>
+    <string name="answer_dnd_intro">For callers Do Not Disturb would silence. Callers it lets through ring as usual.</string>
+    <plurals name="answer_dnd_two_rings_about">
+        <item quantity="one">After 2 rings (about %1$d second)</item>
+        <item quantity="other">After 2 rings (about %1$d seconds)</item>
+    </plurals>
+    <string name="answer_dnd_same">The same delay</string>
+    <string name="answer_longest_title">Longest message</string>
+    <string name="answer_longest_intro">How long a caller can speak after the beep before JemRec hangs up and saves the message. No limit waits for the caller to hang up, or to fall silent.</string>
+    <string name="answer_no_limit_ask">No limit?</string>
+    <plurals name="answer_no_limit_why">
+        <item quantity="one">The message runs until the caller hangs up, or until they have been silent for %1$d second. Until then your phone is in that call: you cannot make a call without ending it, and other calls wait. A caller somewhere noisy may never count as silent, and then it lasts until they hang up.</item>
+        <item quantity="other">The message runs until the caller hangs up, or until they have been silent for %1$d seconds. Until then your phone is in that call: you cannot make a call without ending it, and other calls wait. A caller somewhere noisy may never count as silent, and then it lasts until they hang up.</item>
+    </plurals>
+    <string name="answer_no_limit">No limit</string>
+    <string name="answer_sim_title">Answer on</string>
+    <string name="answer_sim_both">Both SIMs</string>
+    <string name="answer_resume_ask">Answer calls again?</string>
+    <string name="answer_resume_why">You called an emergency number. If they call you back while you cannot pick up, the answering machine would answer them with your greeting, instead of letting your phone ring until you can.</string>
+    <string name="answer_resume_ends">The pause ends by itself on %1$s.</string>
+    <string name="answer_resume">Answer again</string>
+    <string name="answer_keep_paused">Keep paused</string>
+    <string name="answer_heard_ask">Did the caller hear your greeting?</string>
+    <string name="answer_heard_what">All of it, from the start, and no sound from around this phone.</string>
+    <string name="answer_yes">Yes</string>
+    <string name="answer_no">No</string>
+    <string name="answer_paused_until">Paused after an emergency call, until %1$s</string>
+    <plurals name="answer_on_summary">
+        <item quantity="one">Answers the phone calls you don\'t take, after %1$d second</item>
+        <item quantity="other">Answers the phone calls you don\'t take, after %1$d seconds</item>
+    </plurals>
+    <string name="answer_off">Off</string>
+    <string name="answer_resume_now">Answer again now</string>
+    <string name="answer_resume_now_why">It stands down for a day after you call an emergency number</string>
+    <string name="answer_when_group">When it answers</string>
+    <string name="answer_when_note">Which callers it answers is set by Whose calls to record, in Settings.</string>
+    <string name="answer_carrier_first">- your carrier\'s voicemail answers first, at %1$d</string>
+    <string name="answer_dnd_two_rings">After 2 rings</string>
+    <plurals name="answer_longest_no_limit">
+        <item quantity="one">No limit - it hangs up after %1$d second of silence</item>
+        <item quantity="other">No limit - it hangs up after %1$d seconds of silence</item>
+    </plurals>
+    <string name="answer_longest_then">%1$s, then it hangs up</string>
+    <string name="answer_greeting_group">Greeting</string>
+    <string name="answer_greeting_recording">Recording your greeting</string>
+    <string name="answer_greeting_yours">Your greeting</string>
+    <string name="answer_greeting_none">No greeting yet</string>
+    <plurals name="answer_greeting_speak">
+        <item quantity="one">Speak now. Tap Stop when you are done (%1$d second at most).</item>
+        <item quantity="other">Speak now. Tap Stop when you are done (%1$d seconds at most).</item>
+    </plurals>
+    <string name="answer_waiting_recorder" tools:ignore="TypographyEllipsis">Waiting for the recorder...</string>
+    <string name="answer_greeting_playing">%1$s. Playing - tap to stop</string>
+    <string name="answer_greeting_play">%1$s. Tap to play it</string>
+    <string name="answer_greeting_what">Record what callers hear before the beep</string>
+    <string name="answer_record">Record</string>
+    <string name="answer_record_again">Record again</string>
+    <string name="answer_stop">Stop</string>
+    <string name="answer_test_group">Test on this phone</string>
+    <string name="answer_checks_title">Checks</string>
+    <string name="answer_checks_not_run">Not run yet - tap to run</string>
+    <string name="answer_checks_passed">Passed: this phone can play a greeting into a call. A test call tells for sure.</string>
+    <string name="answer_test_call">Test call</string>
+    <string name="answer_test_getting_ready" tools:ignore="TypographyEllipsis">Getting the recorder ready...</string>
+    <string name="answer_test_calling" tools:ignore="TypographyEllipsis">Calling...</string>
+    <string name="answer_test_asking" tools:ignore="TypographyEllipsis">Asking the recorder how it went...</string>
+    <string name="answer_test_waiting">Waiting for someone to call, until %1$s</string>
+    <string name="answer_test_running">Testing - your greeting is playing to the call</string>
+    <string name="answer_messages_title">Messages</string>
+    <string name="answer_carrier_title">Carrier voicemail</string>
+    <string name="answer_carrier_asking" tools:ignore="TypographyEllipsis">Asking your carrier... this takes a few seconds</string>
+    <string name="answer_carrier_tap">Tap to ask your carrier when its voicemail answers</string>
+    <string name="answer_carrier_row_off">Off: nothing answers before JemRec</string>
+    <plurals name="answer_carrier_after">
+        <item quantity="one">Answers unanswered calls after %1$d second</item>
+        <item quantity="other">Answers unanswered calls after %1$d seconds</item>
+    </plurals>
+    <string name="answer_carrier_unsaid_row">Your carrier did not say</string>
+    <string name="answer_report_summary">This phone and what the tests found, to paste into a report on GitHub</string>
+    <string name="answer_footer_how">When it answers, your microphone is muted and your greeting plays to the caller, then a beep. Their message is saved like any recording, marked as a message, and a notification tells you. While they speak you can still take the call: Talk to them in the notification, or unmute on the call screen.</string>
+    <string name="answer_footer_when">It answers phone calls only - not WhatsApp, Telegram, Viber or Google Meet calls - and never while you are on another call, a messenger call or in a meeting, or roaming, or for a day after you call an emergency number. If JemRec cannot tell who is calling, it lets the phone ring.</string>
+    <string name="answer_footer_tested">JemRec records your greeting the way it records calls, through its recorder, so it never needs permission to use the microphone. Experimental: tested on two phones, an Honor on 2G calls and a Galaxy S23 over Wi-Fi Calling. The test call here is how to know it works on yours.</string>
+    <string name="answer_test_best">Best: someone calls you. The next call in three minutes is answered with a short tone, your greeting and a beep, whoever is calling - then you are asked whether they heard the greeting. Ask them to say a few words after the beep at the end, not the tone before your greeting: that checks a message would be recorded.</string>
+    <string name="answer_test_paused_until">Someone calling you is a test again from %1$s, a day after your emergency call: until then, the caller may be them calling back.</string>
+    <string name="answer_test_or_call">Or JemRec calls a number that answers by itself, such as your carrier\'s information line, and measures what it can.</string>
+    <string name="answer_test_number">Number to call</string>
+    <string name="answer_test_code">A code ending in # is not a call</string>
+    <string name="answer_test_no_emergency">Never an emergency number</string>
+    <string name="answer_test_someone_calls">Someone calls me</string>
+    <string name="answer_test_call_number">Call the number</string>
+    <string name="answer_carrier_dialog_ask">Your carrier\'s own voicemail takes calls nobody answers, after its own timer. JemRec has to answer first. JemRec can ask your carrier for the timer.</string>
+    <string name="answer_carrier_dialog_longer">Your carrier\'s own voicemail takes calls nobody answers, after its own timer. JemRec has to answer first. JemRec can ask your carrier for the timer, and make it wait the longest it allows, 30 seconds - your carrier\'s voicemail then still takes calls JemRec does not. It is your carrier\'s setting, so it stays if JemRec goes.</string>
+    <string name="answer_carrier_wait">Wait 30 seconds</string>
+    <string name="answer_carrier_ask">Ask the carrier</string>
+    <string name="answer_close">Close</string>
+    <plurals name="answer_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="date_day_at_time">d MMM \'at\' HH:mm</string>
+    <string name="answer_cleared_volte">Your VoLTE test was cleared by an update: test it again</string>
+    <string name="answer_cleared_routes">Your tests were cleared by an update: test again</string>
+    <string name="answer_untested">Not tested on this phone yet</string>
+    <string name="answer_paused">Paused after an emergency call</string>
+    <plurals name="answer_after">
+        <item quantity="one">After %1$d second</item>
+        <item quantity="other">After %1$d seconds</item>
+    </plurals>
+    <plurals name="answer_after_cleared">
+        <item quantity="one">After %1$d second - test again after the update</item>
+        <item quantity="other">After %1$d seconds - test again after the update</item>
+    </plurals>
+    <plurals name="answer_after_untested">
+        <item quantity="one">After %1$d second - not tested on this phone yet</item>
+        <item quantity="other">After %1$d seconds - not tested on this phone yet</item>
+    </plurals>
+    <string name="answer_not_available">Not available on this phone</string>
+    <string name="answer_off_tracking">Off - needs exact call tracking</string>
+
+    <!-- Notifications and the background (step 3e). -->
+    <string name="notice_checking_jemrec">Checking JemRec</string>
+    <string name="notice_checking_jemrec_text">Making sure it keeps running</string>
+    <string name="notice_checking_recorder">Checking the recorder</string>
+    <string name="notice_checking_recorder_text">A USB cable went in or came out</string>
+    <string name="notice_testing_machine">Testing the answering machine</string>
+    <string name="notice_testing_machine_text">Your greeting is playing to the caller</string>
+    <string name="notice_taking_message">Taking a message</string>
+    <string name="notice_taking_message_text">Your greeting is playing; your microphone is muted</string>
+    <string name="notice_stopped">Recording stopped</string>
+    <string name="notice_stopped_trying_text">Trying again - this part of the call is not recorded</string>
+    <string name="notice_stopped_for_good_text">The rest of this call is not recorded</string>
+    <string name="notice_recording">Recording call</string>
+    <string name="notice_recording_text">Saving this call</string>
+    <string name="notice_not_recording">Not recording this call</string>
+    <string name="notice_not_recording_record">Tap Record to record it from now on</string>
+    <string name="notice_not_recording_why">Tap to see why</string>
+    <string name="notice_in_progress">Call in progress</string>
+    <string name="notice_in_progress_text">JemRec is handling this call</string>
+    <string name="notice_talk">Talk to them</string>
+    <string name="notice_hang_up">Hang up</string>
+    <string name="channel_call_recording">Call recording</string>
+    <string name="missed_hung_up_text">Hung up during the greeting. No message.</string>
+    <string name="missed_call_from">Missed call from %1$s</string>
+    <string name="missed_call">Missed call</string>
+    <string name="missed_call_back">Call back</string>
+    <string name="save_unreachable">The recorder could not be reached.</string>
+    <string name="save_nowhere">There was nowhere to save it.</string>
+    <string name="save_broke_off">Something went wrong while saving it.</string>
+    <string name="save_not_written">The recording could not be written. Is the storage full?</string>
+    <string name="save_unpublished">The recording could not be written.</string>
+    <string name="not_recorded_greeting_failed">The answering machine answered a call, but could not play your greeting, so it hung up. Run the test call in Settings, Answering machine.</string>
+    <string name="not_recorded_no_audio">No call audio came through. Some phones do not allow calls to be recorded.</string>
+    <string name="not_recorded_part">Part of a call not saved</string>
+    <string name="not_recorded_title">Call not recorded</string>
+    <string name="after_incoming">Incoming call</string>
+    <string name="after_outgoing">Outgoing call</string>
+    <string name="after_public_problem">A call recording needs a look</string>
+    <string name="after_public_recorded">Call recorded</string>
+    <string name="after_new_message">New message</string>
+    <string name="after_message_from">Message from %1$s</string>
+    <string name="after_message">%1$s message</string>
+    <string name="after_message_cut">%1$s message, cut short: the recording stopped about %2$d s before the caller hung up</string>
+    <string name="after_recorded_lead">%1$s, %2$s recorded.</string>
+    <plurals name="after_recorded_in_parts">
+        <item quantity="one">%1$s, %2$s recorded in %3$d part.</item>
+        <item quantity="other">%1$s, %2$s recorded in %3$d parts.</item>
+    </plurals>
+    <string name="after_early_why">It stopped about %1$d s before the call ended: the recorder was ended, or the call\'s sound could not be taken.</string>
+    <string name="after_early_silent">No sound came through in what was recorded.</string>
+    <string name="after_early_title">Recording stopped early</string>
+    <string name="after_silent_lead">%1$s, %2$s.</string>
+    <plurals name="after_silent_in_parts">
+        <item quantity="one">%1$s, %2$s in %3$d part.</item>
+        <item quantity="other">%1$s, %2$s in %3$d parts.</item>
+    </plurals>
+    <string name="after_silent_none">No sound came through.</string>
+    <string name="after_silent_why">This happens on calls over Wi-Fi calling, and on some phones always.</string>
+    <string name="after_silent_why_mono">This happens on calls over Wi-Fi calling, and on some phones always; there, Phone calls in mono (Settings, Troubleshooting) may bring it back.</string>
+    <string name="after_silent_self_test">Run the self-test to check this phone.</string>
+    <string name="after_silent_title">Call recorded, but silent</string>
+    <string name="after_recorded">Recorded, %1$s</string>
+    <plurals name="after_recorded_parts">
+        <item quantity="one">Recorded in %1$d part, %2$s</item>
+        <item quantity="other">Recorded in %1$d parts, %2$s</item>
+    </plurals>
+    <plurals name="after_recorded_parts_gap">
+        <item quantity="one">Recorded in %1$d part, %2$s; about %3$d s between them not recorded</item>
+        <item quantity="other">Recorded in %1$d parts, %2$s; about %3$d s between them not recorded</item>
+    </plurals>
+    <string name="after_delete_open">Open JemRec to delete this recording.</string>
+    <string name="after_delete_failed">Could not delete the recording.</string>
+    <!-- The after-call notice's Delete, done: one tap moves the call's
+         recording to Recently deleted, and the notice offers Undo. -->
+    <string name="action_undo">Undo</string>
+    <string name="after_already_in_trash">Already in Recently deleted.</string>
+    <!-- Parts of the call Android must confirm deleting, in JemRec's list. -->
+    <plurals name="after_more_need_yes">
+        <item quantity="one">%1$d more needs Android\'s yes: delete it from JemRec\'s list.</item>
+        <item quantity="other">%1$d more need Android\'s yes: delete them from JemRec\'s list.</item>
+    </plurals>
+    <plurals name="after_could_not_delete">
+        <item quantity="one">%1$d could not be deleted.</item>
+        <item quantity="other">%1$d could not be deleted.</item>
+    </plurals>
+    <!-- The end of the after_moved_* lines, for one recording. %1$d: the days
+         Recently deleted keeps it. -->
+    <plurals name="after_restorable_it">
+        <item quantity="one">where it can be restored for %1$d day.</item>
+        <item quantity="other">where it can be restored for %1$d days.</item>
+    </plurals>
+    <!-- The same, for more than one. -->
+    <plurals name="after_restorable_they">
+        <item quantity="one">where they can be restored for %1$d day.</item>
+        <item quantity="other">where they can be restored for %1$d days.</item>
+    </plurals>
+    <!-- %1$d of the call's %2$d parts were moved. %3$s: after_restorable_*. -->
+    <plurals name="after_moved_some">
+        <item quantity="one">%1$d of %2$d parts moved to Recently deleted, %3$s</item>
+        <item quantity="other">%1$d of %2$d parts moved to Recently deleted, %3$s</item>
+    </plurals>
+    <!-- %1$s: after_restorable_*. -->
+    <string name="after_moved_one">Moved to Recently deleted, %1$s</string>
+    <string name="after_moved_both">Both parts moved to Recently deleted, %1$s</string>
+    <!-- %1$d: the parts, three or more. %2$s: after_restorable_*. -->
+    <plurals name="after_moved_all">
+        <item quantity="one">All %1$d parts moved to Recently deleted, %2$s</item>
+        <item quantity="other">All %1$d parts moved to Recently deleted, %2$s</item>
+    </plurals>
+    <!-- Undo on the after-call notice, and what it could not do. -->
+    <string name="after_undo_unreached">Could not reach the recording\'s folder to bring it back.</string>
+    <string name="after_undo_gone">Could not bring it back: it was deleted for good.</string>
+    <string name="after_undo_part_gone_rest_in_trash">Could not bring it all back: part of it was deleted for good, the rest is in Recently deleted.</string>
+    <string name="after_undo_part_gone">Could not bring it all back: part of it was deleted for good.</string>
+    <string name="after_undo_open_rest">Open JemRec to bring the rest back, from Recently deleted.</string>
+    <string name="after_undo_open">Open JemRec to bring it back, from Recently deleted.</string>
+    <string name="after_undo_failed_rest">Could not bring it all back: the rest is in Recently deleted.</string>
+    <string name="after_undo_failed">Could not bring it back. It is in Recently deleted.</string>
+    <string name="channel_after_call">After a call</string>
+    <string name="channel_after_call_about">The recording of the call that just ended, with Play, Share and Delete</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_messages_about">A message the answering machine took, with Play, Share and Delete</string>
+    <string name="channel_old_messages">Earlier messages</string>
+    <string name="channel_old_messages_about">Messages from before JemRec 1.16, until they are dismissed</string>
+    <string name="channel_missed">Missed calls</string>
+    <string name="channel_missed_about">A call the answering machine took, where the caller hung up during the greeting</string>
+    <string name="channel_problems">Recording problems</string>
+    <string name="channel_problems_about">When a call goes unrecorded, or something stops JemRec recording</string>
+
+    <!-- Notifications and the background (step 3e), continued. -->
+    <plurals name="missed_not_recorded">
+        <item quantity="one">A call was not recorded</item>
+        <item quantity="other">%1$d calls were not recorded</item>
+    </plurals>
+    <plurals name="missed_more">
+        <item quantity="one">…and %1$d more</item>
+        <item quantity="other">…and %1$d more</item>
+    </plurals>
+    <string name="missed_see_why">Run the self-test to see why.</string>
+    <string name="date_day_time">d MMM HH:mm</string>
+    <string name="voip_note_imo_bluetooth">imo may play a call as media with Bluetooth headphones: not recorded</string>
+    <string name="voip_note_imo_lite_media">imo Lite may play a call as media: not recorded</string>
+    <string name="voip_note_zoom_original_sound">May not be recorded with Original sound for musicians on</string>
+    <string name="voip_note_wechat_shared_sound">After a WeChat stream or screen share: only your side, until a restart</string>
+    <string name="voip_other_app">Other app</string>
+    <string name="ask_messenger_call">%1$s call in progress.</string>
+    <string name="ask_incoming_call">Incoming call in progress.</string>
+    <string name="ask_outgoing_call">Outgoing call in progress.</string>
+    <string name="ask_title">Record this call?</string>
+    <string name="ask_channel_about">Asked at the start of a call when automatic recording is off</string>
+    <string name="ask_record">Record</string>
+    <string name="pill_record_this">Record this call</string>
+    <string name="pill_recording">Recording</string>
+    <string name="pill_starting">Starting</string>
+
+    <!-- Notifications and the background (step 3e), the warnings. -->
+    <string name="battery_text_ask_off">Android does not let a Restricted app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and no call can be asked about, so none is recorded. Allow its background use on App info\'s battery page.</string>
+    <string name="battery_text_ask">Android does not let a Restricted app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and calls it cannot ask about are not recorded. Allow its background use on App info\'s battery page.</string>
+    <string name="battery_text_off">Android does not let a Restricted app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and every call is saved only when you open it. Allow its background use on App info\'s battery page.</string>
+    <string name="battery_text">Android does not let a Restricted app run in the background: a recorder that stops may stay stopped until you open JemRec, missing calls meanwhile, and some calls are saved only when you open it. Allow its background use on App info\'s battery page.</string>
+    <string name="battery_title">Battery use is Restricted</string>
+    <string name="usb_title">Locking your phone stops the recorder</string>
+    <string name="usb_action">Set to No data transfer</string>
+    <string name="usb_file_transfer">File transfer</string>
+    <string name="usb_tethering">USB tethering</string>
+    <string name="usb_webcam">Webcam</string>
+    <string name="usb_a_data_mode">a data mode</string>
+    <string name="usb_no_data_transfer">No data transfer</string>
+    <string name="usb_text">Developer options\' Default USB configuration is %1$s. With your screen lock, Android switches USB at every lock and unlock, and each switch stops JemRec\'s recorder, which may stay stopped until you open JemRec. Calls while the phone is locked can go unrecorded, and locking it during a call cuts the recording. With No data transfer, a computer only charges the phone until you choose File transfer in the USB notification.</string>
+    <string name="usb_by_hand">To set it by hand: Developer options, Default USB configuration, No data transfer.</string>
+    <string name="usb_collapsed">Default USB configuration is %1$s: calls while the phone is locked can go unrecorded.</string>
+    <string name="usb_said_setting">Setting Default USB configuration to No data transfer</string>
+    <string name="usb_said_none_already">Default USB configuration is No data transfer already</string>
+    <string name="usb_said_busy">Not during a call, or while a recording is saved: try again in a moment</string>
+    <string name="usb_said_unreadable">JemRec could not change it: set it in Developer options, Default USB configuration</string>
+    <string name="usb_said_no_answer">JemRec\'s recorder did not answer: try again in a moment</string>
+    <string name="not_started_needs_wifi">it needs Wi-Fi for a few seconds, or Start without Wi-Fi\'s port</string>
+    <string name="not_started_network_not_allowed">Android has not allowed Wireless debugging on this Wi-Fi</string>
+    <string name="not_started_cannot_connect">JemRec cannot connect to Wireless debugging - the pairing may be gone</string>
+    <string name="not_started_cannot_start">it would not start on this network</string>
+    <string name="not_started_off">JemRec is off, or setup has not finished</string>
+    <string name="could_not_start">could not start the recorder: %1$s</string>
+
+    <!-- Notifications and the background (step 3e), saving. -->
+    <string name="folder_why_lost">moved, deleted, its drive taken out, or its access taken back</string>
+    <string name="folder_saved_elsewhere_text">JemRec can no longer reach %1$s - %2$s - so this call was saved in %3$s. Choose the folder again in JemRec.</string>
+    <string name="folder_saved_elsewhere_title">Recording saved elsewhere</string>
+    <string name="folder_you_chose">the folder you chose</string>
+    <string name="folder_chosen_named">%1$s, the folder you chose</string>
+    <string name="folder_own_storage">JemRec\'s own storage</string>
+    <string name="stopped_early_last">The recording of your last call stopped about %1$d s before the call ended, so its last part was not recorded: the recorder was ended, or the call\'s sound could not be taken.</string>
+    <string name="stopped_early_at">The recording of your call of %1$s stopped about %2$d s before the call ended, so its last part was not recorded: the recorder was ended, or the call\'s sound could not be taken.</string>
+    <string name="audio_ask_for">Allow access to audio files to show them.</string>
+    <string name="audio_ask_for_android_12">Allow access to photos and media to show them: Android 12 has no choice for audio alone.</string>
+
+    <!-- Notifications and the background (step 3e), the call log. -->
+    <string name="unknown_number">Unknown number</string>
+    <string name="unnamed_contact">Unnamed contact</string>
+
+    <!-- The rest (step 3f). -->
+    <string name="report_copied">Report copied</string>
+    <string name="share_as">Share as</string>
+    <string name="share_any_device">Any device (.m4a)</string>
+    <string name="share_any_device_about">Converts first - plays on iPhone, Mac, Windows, anything</string>
+    <string name="share_original">Original (.ogg)</string>
+    <string name="share_original_about">No conversion, smaller - best for Android and desktop</string>
+    <string name="share_converting">Converting to .m4a…</string>
+    <string name="share_chooser">Share recording</string>
+    <string name="turn_off_away_title">Turn off away from Wi-Fi?</string>
+    <string name="turn_off_away_text">JemRec can only turn back on over Wi-Fi. Until you join one, calls aren\'t recorded and the answering machine is off.</string>
+    <string name="turn_off">Turn off</string>
+    <string name="scrubber_position">Position in the recording</string>
+    <string name="scrubber_state">%1$s of %2$s</string>
+    <string name="avatar_unknown">Unknown caller</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="playback_locked">Call recording</string>
 </resources>

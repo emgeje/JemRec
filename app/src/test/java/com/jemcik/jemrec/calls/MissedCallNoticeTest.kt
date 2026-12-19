@@ -91,7 +91,7 @@ class MissedCallNoticeTest {
         assertEquals(AfterCall.MISSED_CHANNEL_ID, n.channelId)
         assertEquals(Notification.CATEGORY_MISSED_CALL, n.category)
         assertEquals("Missed call from Anna", n.title())
-        assertEquals(MissedCallNotice.TEXT, n.text())
+        assertEquals(com.jemcik.jemrec.XmlWords.english.get(MissedCallNotice.TEXT), n.text())
         assertEquals("the call's own time, as the log has it", rang, n.`when`)
         assertTrue(n.flags and Notification.FLAG_AUTO_CANCEL != 0)
         assertEquals("kept until dismissed", 0L, n.timeoutAfter)
@@ -304,7 +304,7 @@ class MissedCallNoticeTest {
         val waits = manager.getNotificationChannel("jemrec.messages.v1")
         assertNotNull("kept while a message is on it", waits)
         // Named apart from the new one meanwhile, its importance as it was.
-        assertEquals(AfterCall.OLD_MESSAGE_NAME, waits!!.name)
+        assertEquals(context.getString(R.string.channel_old_messages), waits!!.name)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, waits.importance)
         // Dismissed, it still waits while anything of JemRec's is up or
         // snoozed - a delete cancels every snoozed one of the app's, and the
@@ -324,8 +324,22 @@ class MissedCallNoticeTest {
         // the place of the one the user chose, as Android would lower it -
         // here end to end, and the decision asked directly.
         assertEquals(NotificationManager.IMPORTANCE_HIGH, manager.getNotificationChannel("jemrec.messages.v2")!!.importance)
-        assertNull(AfterCall.messageChannelToMake(now, null))
-        assertEquals(NotificationManager.IMPORTANCE_HIGH, AfterCall.messageChannelToMake(null, old)!!.importance)
+        assertNull(AfterCall.messageChannelToMake(now, null, now.name.toString(), now.description))
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, AfterCall.messageChannelToMake(null, old, "Messages", "A message")!!.importance)
+    }
+
+    /** The app's language changed: the Messages channel takes its new name
+     *  and description, made again with its own importance - asked lower,
+     *  Android would lower a channel the user has not touched. The same
+     *  words: not made again. */
+    @Test fun anotherLanguageRenamesTheMessagesChannelOnly() {
+        val existing = NotificationChannel("jemrec.messages.v2", "Messages", NotificationManager.IMPORTANCE_HIGH)
+            .apply { description = "A message" }
+        val renamed = AfterCall.messageChannelToMake(existing, null, "Üzenetek", "Egy üzenet")!!
+        assertEquals("Üzenetek", renamed.name)
+        assertEquals("Egy üzenet", renamed.description)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, renamed.importance)
+        assertNull(AfterCall.messageChannelToMake(existing, null, "Messages", "A message"))
     }
 
     @Test fun aNewInstallsMessagesChannelHasTheDefaultsAndTheLight() {

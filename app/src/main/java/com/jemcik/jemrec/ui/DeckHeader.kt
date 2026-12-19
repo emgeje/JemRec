@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -39,9 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.ui.theme.DeckColors
 import com.jemcik.jemrec.ui.theme.LookFonts
 import com.jemcik.jemrec.ui.theme.deckColors
+import com.jemcik.jemrec.words
 
 /**
  * Deck's header: one strip of a pocket recorder - the REC key, the LCD, the
@@ -99,13 +103,16 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
     // Dark: the segments glow, the way a negative LCD's do.
     val glow = deckGlow(c, ink)
     val small = deckSmall(c, ink)
-    val word = when (status) {
-        RecorderStatus.READY -> "REC READY"
-        RecorderStatus.STARTING -> "STARTING"
-        RecorderStatus.CHECKING -> "CHECKING"
-        RecorderStatus.OFF -> "OFF"
-        RecorderStatus.CANNOT -> "CAN'T REC"
-    }
+    val word = stringResource(
+        when (status) {
+            RecorderStatus.READY -> R.string.deck_ready
+            RecorderStatus.STARTING -> R.string.deck_starting
+            RecorderStatus.CHECKING -> R.string.deck_checking
+            RecorderStatus.OFF -> R.string.deck_off
+            RecorderStatus.CANNOT -> R.string.deck_cannot
+        },
+    )
+    val words = words()
     // Under the word: the marks while it can record; what to do while it
     // cannot - the old header's second line, the Wi-Fi question a tap away.
     val instruction = instruction(state)
@@ -128,7 +135,7 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
     ) {
         Column(
             Modifier
-                .clearAndSetSemantics { contentDescription = headerSpeech(state, marks)
+                .clearAndSetSemantics { contentDescription = headerSpeech(state, marks, words)
                     // Said when it changes - Checking to Ready, say - as
                     // Compose's semantics guide asks of content that changes
                     // on its own (liveRegion, Polite; review, 2026-11-18).
@@ -143,12 +150,12 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
             SteadyLine(
                 sizes = {
                     DeckMarks(litMarks(marks, RecorderStatus.READY), small)
-                    for (each in Instruction.entries) Text(deckWords(each), style = small)
+                    for (each in Instruction.entries) Text(stringResource(deckWords(each)), style = small)
                 },
             ) {
                 when {
                     status == RecorderStatus.STARTING -> SegmentChase(ink)
-                    instruction != null -> Text(deckWords(instruction), style = small)
+                    instruction != null -> Text(stringResource(deckWords(instruction)), style = small)
                     else -> DeckMarks(litMarks(marks, status), small)
                 }
             }
@@ -156,15 +163,16 @@ private fun DeckLcd(state: UiState, vm: MainViewModel, marks: Marks, c: DeckColo
     }
 }
 
-private fun deckWords(instruction: Instruction): String = when (instruction) {
-    Instruction.SWITCH_ON -> "PRESS REC TO RECORD CALLS"
-    Instruction.SWITCH_ON_OVER_WIFI -> "DEBUGGING OFF · REC NEEDS WI-FI"
-    Instruction.ALLOW_WIFI -> "TAP TO ALLOW THIS WI-FI"
-    Instruction.JOIN_WIFI -> "JOIN ANY WI-FI · RESUMES ITSELF"
-    Instruction.PAIR_AGAIN -> "TAP TO PAIR AGAIN"
-    Instruction.START_AGAIN -> "TAP TO START IT AGAIN"
-    Instruction.TURN_ON_NOTIFICATIONS -> "TAP TO TURN ON NOTIFICATIONS"
-    Instruction.ALLOW_BACKGROUND -> "TAP TO ALLOW BACKGROUND USE"
+@StringRes
+private fun deckWords(instruction: Instruction): Int = when (instruction) {
+    Instruction.SWITCH_ON -> R.string.deck_switch_on
+    Instruction.SWITCH_ON_OVER_WIFI -> R.string.deck_switch_on_over_wifi
+    Instruction.ALLOW_WIFI -> R.string.deck_allow_wifi
+    Instruction.JOIN_WIFI -> R.string.deck_join_wifi
+    Instruction.PAIR_AGAIN -> R.string.deck_pair_again
+    Instruction.START_AGAIN -> R.string.deck_start_again
+    Instruction.TURN_ON_NOTIFICATIONS -> R.string.deck_turn_on_notifications
+    Instruction.ALLOW_BACKGROUND -> R.string.deck_allow_background
 }
 
 /** The state in the LCD's dots: shrunk to fit one line, unless not
@@ -212,7 +220,7 @@ internal fun deckSmall(c: DeckColors, ink: Color) =
 @Composable
 internal fun DeckMark(mark: HeaderMark, small: TextStyle) {
     Text(
-        mark.label,
+        markLabel(mark, words()),
         style = small.copy(fontSize = 9.sp),
         maxLines = 1,
         modifier = Modifier

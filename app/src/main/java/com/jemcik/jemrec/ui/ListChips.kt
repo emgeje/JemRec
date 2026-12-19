@@ -1,9 +1,12 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Status
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.recordings.Recording
+import com.jemcik.jemrec.recordings.Recordings
 
 /*
  * The chips over the two lists: the one rule that says which are drawn (the
@@ -37,13 +40,13 @@ internal data class ListChip(val kind: ChipKind, val source: String? = null)
 
 /** A chip's name in words: on the side panel's chips (WordChip), and in the
  *  line that says what narrows a list (narrowedBy) - one name for both. */
-internal fun chipName(chip: ListChip): String = when (chip.kind) {
-    ChipKind.SEARCH -> "Search"
-    ChipKind.FAVORITES -> "Favourites"
-    ChipKind.SOURCE -> chip.source.let { if (it == PHONE_SOURCE) "Phone" else VoipApps.labelForTag(it) ?: it.orEmpty() }
-    ChipKind.KEPT -> "Kept"
-    ChipKind.MESSAGES -> "Messages"
-    ChipKind.NOT_RECORDED -> "Not recorded"
+internal fun chipName(chip: ListChip, words: Words): String = when (chip.kind) {
+    ChipKind.SEARCH -> words.get(R.string.chip_search)
+    ChipKind.FAVORITES -> words.get(R.string.chip_favourites)
+    ChipKind.SOURCE -> chip.source.let { if (it == PHONE_SOURCE) words.get(R.string.chip_phone) else VoipApps.labelForTag(it)?.let { l -> VoipApps.shown(l, words) } ?: it.orEmpty() }
+    ChipKind.KEPT -> words.get(R.string.chip_kept)
+    ChipKind.MESSAGES -> words.get(R.string.chip_messages)
+    ChipKind.NOT_RECORDED -> words.get(R.string.chip_not_recorded)
 }
 
 /**
@@ -52,9 +55,9 @@ internal fun chipName(chip: ListChip): String = when (chip.kind) {
  * typed into search, in quotes. Empty when nothing narrows: search open with
  * nothing typed leaves every row.
  */
-internal fun narrowedBy(on: Set<ListChip>, query: String): List<String> = buildList {
+internal fun narrowedBy(on: Set<ListChip>, query: String, words: Words): List<String> = buildList {
     ChipKind.entries.filter { it != ChipKind.SEARCH }.forEach { kind ->
-        on.filter { it.kind == kind }.forEach { add(chipName(it)) }
+        on.filter { it.kind == kind }.forEach { add(chipName(it, words)) }
     }
     query.trim().takeIf { it.isNotEmpty() }?.let { add("\u201C$it\u201D") }
 }
@@ -199,15 +202,15 @@ internal fun RecordingsNarrowing.tapped(chip: ListChip): RecordingsNarrowing = w
  * selection's pruning, so they can never disagree about which rows are on
  * screen. Pure and cheap; it runs on every keystroke and chip tap.
  */
-internal fun filterRecordings(recordings: List<Recording>, narrowing: RecordingsNarrowing): List<Recording> {
+internal fun filterRecordings(recordings: List<Recording>, narrowing: RecordingsNarrowing, words: Words): List<Recording> {
     val asked = questions(narrowing.chipsOn())
     val q = narrowing.query.trim()
     return recordings.filter { r ->
         r.chipFacts().answers(asked) && (
             q.isEmpty() ||
-                r.caller?.contains(q, ignoreCase = true) == true ||
+                Recordings.headline(r, words)?.contains(q, ignoreCase = true) == true ||
                 r.number?.contains(q) == true ||
-                r.whenLabel.contains(q, ignoreCase = true)
+                Recordings.whenLabel(r.whenMillis, words).contains(q, ignoreCase = true)
             )
     }
 }

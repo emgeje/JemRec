@@ -85,7 +85,7 @@ class BusyPolicyTest : ScreenTest() {
     private fun recording(file: File, name: String = file.name) = Recording(
         name = name,
         uri = Uri.fromFile(file),
-        whenLabel = "",
+        whenMillis = 0L,
         incoming = name.contains("_in"),
         durationLabel = "1:00",
         sizeLabel = "1 KB",

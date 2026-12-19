@@ -8,6 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /** What the diagnostics make of the recorder's measurements. */
 class AnswerDiagnosticsTest {
 
@@ -32,14 +34,14 @@ class AnswerDiagnosticsTest {
     @Test fun theHonorPassesTheNoCallChecks() {
         val stage = AnswerDiagnostics.stageOne(honor)
         assertTrue(stage.possible)
-        assertNull(stage.problem)
+        assertNull(stage.problem?.let { en.get(it) })
         assertEquals("HONOR BKQ-N49 (SM8850) Android API 37", stage.describe)
     }
 
     @Test fun noInCallMusicAndNoScreeningIsNotAvailable() {
         val stage = AnswerDiagnostics.stageOne(honor + mapOf("incallmusic" to "0", "screening" to "0"))
         assertFalse(stage.possible)
-        assertTrue(stage.problem!!.contains("no in-call music"))
+        assertTrue(stage.problem?.let { en.get(it) }!!.contains("no in-call music"))
         // The call-screening route alone is still worth a test call.
         assertTrue(AnswerDiagnostics.stageOne(honor + mapOf("incallmusic" to "0")).possible)
         assertFalse(AnswerDiagnostics.stageOne(honor + mapOf("perms" to "MODIFY_PHONE_STATE")).possible)
@@ -51,17 +53,17 @@ class AnswerDiagnosticsTest {
         val stage = AnswerDiagnostics.stageOne(honor + mapOf("incallmusic" to "-1", "screening" to "0"))
         assertTrue(stage.audioUnread)
         assertTrue(stage.possible)
-        assertNull(stage.problem)
+        assertNull(stage.problem?.let { en.get(it) })
     }
 
     @Test fun whatTheRecorderLacksIsSaidPlainly() {
         // No mute: not a permission anyone can grant.
-        assertTrue(AnswerDiagnostics.stageOne(honor + mapOf("perms" to "mute")).problem!!.contains("mute your microphone"))
+        assertTrue(AnswerDiagnostics.stageOne(honor + mapOf("perms" to "mute")).problem?.let { en.get(it) }!!.contains("mute your microphone"))
         // Cannot see other apps' calls: it would refuse every ring.
-        assertTrue(AnswerDiagnostics.stageOne(honor + mapOf("perms" to "calls")).problem!!.contains("never answer"))
+        assertTrue(AnswerDiagnostics.stageOne(honor + mapOf("perms" to "calls")).problem?.let { en.get(it) }!!.contains("never answer"))
         assertEquals(
             "The recorder lacks a permission it needs here.",
-            AnswerDiagnostics.stageOne(honor + mapOf("perms" to "RECORD_AUDIO")).problem,
+            AnswerDiagnostics.stageOne(honor + mapOf("perms" to "RECORD_AUDIO")).problem?.let { en.get(it) },
         )
     }
 
@@ -124,21 +126,22 @@ class AnswerDiagnosticsTest {
     }
 
     @Test fun theSummarySaysWhatWasTested() {
-        assertNull(AnswerDiagnostics.summary(emptyMap()))
+        assertNull(AnswerDiagnostics.summary(emptyMap(), en))
         assertEquals(
             "Works on 2G; Very likely works on VoLTE",
-            AnswerDiagnostics.summary(mapOf("VoLTE" to Verdict.LIKELY, "2G" to Verdict.WORKS)),
+            AnswerDiagnostics.summary(mapOf("VoLTE" to Verdict.LIKELY, "2G" to Verdict.WORKS), en),
         )
         // One clause per verdict, in the verdicts' order, whatever the map's.
         assertEquals(
             "Works on 2G, VoLTE and Wi-Fi Calling; Does not work on 3G",
             AnswerDiagnostics.summary(
                 mapOf("Wi-Fi Calling" to Verdict.WORKS, "3G" to Verdict.FAILS, "VoLTE" to Verdict.WORKS, "2G" to Verdict.WORKS),
+                en,
             ),
         )
         assertEquals(
             "Test on VoNR did not finish",
-            AnswerDiagnostics.summary(mapOf("VoNR" to Verdict.INCONCLUSIVE)),
+            AnswerDiagnostics.summary(mapOf("VoNR" to Verdict.INCONCLUSIVE), en),
         )
         assertEquals(
             "Very likely works on 2G and VoLTE; Tests on VoNR and Wi-Fi Calling did not finish",
@@ -147,6 +150,7 @@ class AnswerDiagnosticsTest {
                     "VoNR" to Verdict.INCONCLUSIVE, "VoLTE" to Verdict.LIKELY,
                     "Wi-Fi Calling" to Verdict.INCONCLUSIVE, "2G" to Verdict.LIKELY,
                 ),
+                en,
             ),
         )
     }
@@ -215,38 +219,41 @@ class AnswerDiagnosticsTest {
         val problem = AnswerDiagnostics::MessagesProblem
         assertEquals(
             problem("Recording stopped in the VoLTE test. Switch on Phone calls in mono, then test again.", true),
-            AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = false),
+            AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = false, en),
         )
         assertEquals(
             problem("Silent after the beep in the 2G test. If the caller spoke, switch off Phone calls in mono.", true),
-            AnswerDiagnostics.messagesProblem(mapOf("2G" to msgs(none, "mono")), emptySet(), monoNow = true),
+            AnswerDiagnostics.messagesProblem(mapOf("2G" to msgs(none, "mono")), emptySet(), monoNow = true, en),
         )
         assertEquals(
             problem("Recording stopped in the VoLTE test, and this phone would not record it in mono.", false),
-            AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = true),
+            AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = true, en),
         )
         assertEquals(
             problem("Silent after the beep in the Wi-Fi Calling test. Phone calls in mono is not used for these calls.", false),
             AnswerDiagnostics.messagesProblem(
                 mapOf("Wi-Fi Calling" to msgs(none, "stereo")), setOf("Wi-Fi Calling"), monoNow = false,
+                en,
             ),
         )
         // Switched since: the next test tells.
-        assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = true))
-        assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = false))
+        assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo")), emptySet(), monoNow = true, en))
+        assertNull(AnswerDiagnostics.messagesProblem(mapOf("VoLTE" to msgs(stopped, "stereo-refused")), emptySet(), monoNow = false, en))
         // Recorded: nothing to say; a type that failed is said beside it.
         assertNull(
             AnswerDiagnostics.messagesProblem(
                 mapOf("VoLTE" to msgs(AnswerDiagnostics.MessageCheck.RECORDED, "stereo")), emptySet(), false,
+                en,
             ),
         )
         assertTrue(
             AnswerDiagnostics.messagesProblem(
                 mapOf("2G" to msgs(AnswerDiagnostics.MessageCheck.RECORDED, "stereo"), "VoLTE" to msgs(none, "stereo")),
                 emptySet(), false,
+                en,
             )!!.text.contains("VoLTE"),
         )
-        assertNull(AnswerDiagnostics.messagesProblem(emptyMap(), emptySet(), false))
+        assertNull(AnswerDiagnostics.messagesProblem(emptyMap(), emptySet(), false, en))
     }
 
     /** A newer test's own result wins; a stop is dropped once a newer test

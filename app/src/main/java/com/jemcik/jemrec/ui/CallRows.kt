@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Status
@@ -37,6 +39,7 @@ import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.memoColors
 import com.jemcik.jemrec.ui.theme.multitrackColors
+import com.jemcik.jemrec.words
 
 /**
  * A call with no recording, on the Calls tab, in the look's own row - Memo's
@@ -66,13 +69,14 @@ private val UNANSWERED = setOf(Kind.MISSED, Kind.DECLINED, Kind.BLOCKED, Kind.VO
 /** The details, as RowMeta's for a phone call: which way, a phone, when. */
 @Composable
 private fun CallMeta(call: CallHistory.Call, day: Day, style: TextStyle, tint: Color) {
+    val words = words()
     DetailsLine(
         style, tint,
         incoming = call.incoming,
         phone = true,
-        time = timeUnder(day, call.at),
+        time = timeUnder(day, call.at, words.datePatterns),
         arrowTint = if (unanswered(call)) MaterialTheme.colorScheme.error else tint,
-        arrowWords = kindWord(call),
+        arrowWords = kindWord(call, words),
     )
 }
 
@@ -96,7 +100,7 @@ private fun Outcome(call: CallHistory.Call, style: TextStyle, tint: Color) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         outcomeMark(call)?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
-        Text(outcomeWords(call), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(outcomeWords(call, words()), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -110,44 +114,46 @@ private fun outcomeMark(call: CallHistory.Call): ImageVector? = when (call.statu
 
 /** What became of the call, in a few words, with how long it was where it
  *  connected: "3:12 · Recording was off". */
-internal fun outcomeWords(call: CallHistory.Call): String =
-    listOfNotNull(callLength(call.seconds).takeIf { call.status != Status.NOT_CONNECTED }, statusWords(call))
+internal fun outcomeWords(call: CallHistory.Call, words: Words): String =
+    listOfNotNull(callLength(call.seconds).takeIf { call.status != Status.NOT_CONNECTED }, statusWords(call, words))
         .joinToString(" · ")
 
 /** What became of a call with no recording, in a few words. */
-private fun statusWords(call: CallHistory.Call): String = when (call.status) {
+private fun statusWords(call: CallHistory.Call, words: Words): String = when (call.status) {
     Status.RECORDED -> ""
-    Status.GREETING_HANGUP -> "Hung up during the greeting"
+    Status.GREETING_HANGUP -> words.get(R.string.call_status_greeting_hangup)
     // The caller's, beside it, is missed in the call log and drawn so: the
     // words say who, or two rows read the same with two arrows (the Honor,
     // 2026-12-06). As long as the caller's: "You hung up during the
     // greeting" was cut short in Deck and Multitrack on the Honor's 359 dp
     // (the user chose these words, 2026-12-06).
-    Status.HUNG_UP_BY_YOU -> "You hung up at the greeting"
-    Status.GREETING_FAILED -> "Greeting could not play"
-    Status.TEST_CALL -> "Answering machine test"
-    Status.IN_TRASH -> "In Recently deleted"
-    Status.DELETED -> "Recording deleted"
-    Status.OUT_OF_REACH -> "Recording out of reach"
-    Status.SKIPPED -> "Left out by your settings"
-    Status.TOO_SHORT -> "Too short"
-    Status.PENDING -> "Recorded, not saved yet"
-    Status.RECORDING_OFF -> "Recording was off"
-    Status.ASK_FIRST -> "Ask first, not recorded"
-    Status.NOT_RECORDED -> "Not recorded"
-    Status.NO_RECORDING -> "No recording"
-    Status.NOT_CONNECTED -> kindWord(call)
+    Status.HUNG_UP_BY_YOU -> words.get(R.string.call_status_hung_up_by_you)
+    Status.GREETING_FAILED -> words.get(R.string.call_status_greeting_failed)
+    Status.TEST_CALL -> words.get(R.string.call_status_test_call)
+    Status.IN_TRASH -> words.get(R.string.call_status_in_trash)
+    Status.DELETED -> words.get(R.string.call_status_deleted)
+    Status.OUT_OF_REACH -> words.get(R.string.call_status_out_of_reach)
+    Status.SKIPPED -> words.get(R.string.call_status_skipped)
+    Status.TOO_SHORT -> words.get(R.string.call_status_too_short)
+    Status.PENDING -> words.get(R.string.call_status_pending)
+    Status.RECORDING_OFF -> words.get(R.string.call_status_recording_off)
+    Status.ASK_FIRST -> words.get(R.string.call_status_ask_first)
+    Status.NOT_RECORDED -> words.get(R.string.call_status_not_recorded)
+    Status.NO_RECORDING -> words.get(R.string.call_status_no_recording)
+    Status.NOT_CONNECTED -> kindWord(call, words)
 }
 
-private fun kindWord(call: CallHistory.Call): String = when (call.kind) {
-    Kind.INCOMING -> "Incoming"
-    Kind.OUTGOING -> if (call.status == Status.NOT_CONNECTED) "No answer" else "Outgoing"
-    Kind.MISSED -> "Missed"
-    Kind.DECLINED -> "Declined"
-    Kind.BLOCKED -> "Blocked"
-    Kind.VOICEMAIL -> "Voicemail"
-    Kind.OTHER -> "Answered elsewhere"
-}
+private fun kindWord(call: CallHistory.Call, words: Words): String = words.get(
+    when (call.kind) {
+        Kind.INCOMING -> R.string.incoming
+        Kind.OUTGOING -> if (call.status == Status.NOT_CONNECTED) R.string.call_kind_no_answer else R.string.outgoing
+        Kind.MISSED -> R.string.call_kind_missed
+        Kind.DECLINED -> R.string.call_kind_declined
+        Kind.BLOCKED -> R.string.call_kind_blocked
+        Kind.VOICEMAIL -> R.string.call_kind_voicemail
+        Kind.OTHER -> R.string.call_kind_answered_elsewhere
+    },
+)
 
 /** "3:21", from the call log's seconds. */
 internal fun callLength(seconds: Int): String = minutesSeconds(seconds.toLong())

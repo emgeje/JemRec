@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.ui
 
 import android.app.Application
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.calls.AfterCall
 import com.jemcik.jemrec.calls.CallHistory
@@ -274,6 +275,7 @@ internal class Reading(
     private val answer: AnswerController,
     private val playback: Playback,
     private val fill: WaveformFill,
+    private val words: () -> Words,
 ) {
     /** Readings begun, and the latest whose lists, and whose word from the
      *  recorder, are on screen. Main thread. */
@@ -372,7 +374,7 @@ internal class Reading(
             val colours = if (Looks.choice(app).look == Look.MULTITRACK) {
                 CallerColours.update(
                     app,
-                    recordings.map { it.caller to (it.startedAtMillis ?: 0L) } + (calls ?: state.value.calls).map { it.label to it.at },
+                    recordings.map { it.colourKey to (it.startedAtMillis ?: 0L) } + (calls ?: state.value.calls).map { it.label to it.at },
                 )
             } else {
                 emptyMap()
@@ -400,7 +402,7 @@ internal class Reading(
                 // A name that is no longer shown cannot stay selected. It would
                 // still be counted by the toolbar - the count the user reads
                 // before confirming a deletion - and deleted with the rest.
-                next.copy(selected = stillShown(next))
+                next.copy(selected = stillShown(next, words()))
             }
         }
         answer.reload()

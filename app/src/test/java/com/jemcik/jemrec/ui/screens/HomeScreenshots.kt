@@ -524,7 +524,7 @@ class HomeScreenshots : ScreenTest() {
      *  (UsbDefault): what it costs, Set to No data transfer, and Not now. */
     @Test fun usbDefaultStopsTheRecorder() {
         home(Fixtures.ready().copy(usbDefaultNotice = true, usbDefaultFunctions = com.jemcik.jemrec.system.UsbDefault.FUNCTION_MTP))
-        compose.onNodeWithText(com.jemcik.jemrec.system.UsbDefault.TITLE).assertIsDisplayed()
+        compose.onNodeWithText(com.jemcik.jemrec.XmlWords.english.get(com.jemcik.jemrec.system.UsbDefault.TITLE)).assertIsDisplayed()
         compose.onNodeWithText("Developer options' Default USB configuration is File transfer", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Set to No data transfer").assertIsDisplayed()
         compose.onNodeWithText("Not now").assertIsDisplayed()
@@ -534,7 +534,7 @@ class HomeScreenshots : ScreenTest() {
     /** Switched off, nothing it records is lost: no card. */
     @Test fun usbDefaultIsNotSaidWhileOff() {
         home(Fixtures.ready().copy(enabled = false, usbDefaultNotice = true, usbDefaultFunctions = com.jemcik.jemrec.system.UsbDefault.FUNCTION_MTP))
-        compose.onNodeWithText(com.jemcik.jemrec.system.UsbDefault.TITLE).assertDoesNotExist()
+        compose.onNodeWithText(com.jemcik.jemrec.XmlWords.english.get(com.jemcik.jemrec.system.UsbDefault.TITLE)).assertDoesNotExist()
     }
 
     @Test fun notificationsOffInAskFirstCannotBePutOff() {

@@ -38,8 +38,8 @@ class MissedCallsTest {
         try {
             for (language in listOf("de", "uk", "ar", "fa")) {
                 Locale.setDefault(Locale.forLanguageTag(language))
-                assertEquals(language, "14:05", MissedCalls.at(today, now = today + 60_000))
-                assertEquals(language, "3 Oct 14:05", MissedCalls.at(before, now = today))
+                assertEquals(language, "14:05", MissedCalls.at(today, com.jemcik.jemrec.XmlWords.english, now = today + 60_000))
+                assertEquals(language, "3 Oct 14:05", MissedCalls.at(before, com.jemcik.jemrec.XmlWords.english, now = today))
             }
         } finally {
             Locale.setDefault(locale)

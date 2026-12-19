@@ -315,7 +315,7 @@ class TrashPlacesTest {
     @Test fun aFileThatWillNotGoIsAFailure() {
         val inTheWay = File(FakeStorage.appFolder(app), "$a/in-the-way").apply { mkdirs() }
         val recording = Recording(
-            name = a, uri = android.net.Uri.fromFile(inTheWay), whenLabel = "", incoming = true,
+            name = a, uri = android.net.Uri.fromFile(inTheWay), whenMillis = 0L, incoming = true,
             durationLabel = "", sizeLabel = "", filePath = inTheWay.parentFile!!.absolutePath,
         )
         assertEquals(BulkDeleteResult(0, 1, null), Trash.deleteForGood(app, listOf(recording)))
@@ -387,7 +387,7 @@ class TrashPlacesTest {
         val shown = Recordings.list(app).single { it.name == a }
         assertEquals(null, shown.filePath)
         val hidden = Recording(
-            name = a, uri = FakeStorage.appUri(app, file), whenLabel = "", incoming = true,
+            name = a, uri = FakeStorage.appUri(app, file), whenMillis = 0L, incoming = true,
             durationLabel = "", sizeLabel = "", filePath = file.absolutePath,
         )
         return shown to hidden

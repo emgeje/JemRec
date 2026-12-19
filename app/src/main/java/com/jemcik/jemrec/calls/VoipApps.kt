@@ -2,8 +2,11 @@ package com.jemcik.jemrec.calls
 
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.recordings.DaemonFile
 
 /**
@@ -52,7 +55,7 @@ object VoipApps {
         val settingsName: String = label,
         /** Why a recording may fail, under the app's switch in Settings -
          *  only where the app's own code shows a reason (1.12). */
-        val note: String? = null,
+        @StringRes val note: Int? = null,
         /** Where its call notification says who the call is with. */
         val callerIn: CallerIn = CallerIn.TITLE_OR_TEXT,
     )
@@ -132,33 +135,36 @@ object VoipApps {
 
     /** imo 2026.10: with a Bluetooth media device connected and not on the
      *  headset's call channel, imo plays the call on the media stream. */
-    private const val IMO_BLUETOOTH =
-        "imo may play a call as media with Bluetooth headphones: not recorded"
+    private val IMO_BLUETOOTH: Int get() = R.string.voip_note_imo_bluetooth // a getter: KNOWN, above, reads it first
 
     /** imo Lite 9.8: its native engine can ask for the music stream; when,
      *  its Java does not say. */
-    private const val IMO_LITE_MEDIA = "imo Lite may play a call as media: not recorded"
+    private val IMO_LITE_MEDIA: Int get() = R.string.voip_note_imo_lite_media // a getter: KNOWN, above, reads it first
 
     /** Zoom 7.2.5: Original sound keeps the phone out of communication mode,
      *  so the call is never seen - where Zoom sets the mode itself; with its
      *  own Telecom path on, which its settings decide, Android's call service
      *  sets it instead (isEnableConnectionServce). So "may". The setting's
      *  name as Zoom spells it. */
-    private const val ZOOM_ORIGINAL_SOUND = "May not be recorded with Original sound for musicians on"
+    private val ZOOM_ORIGINAL_SOUND: Int get() = R.string.voip_note_zoom_original_sound // a getter: KNOWN, above, reads it first
 
     /** WeChat 8.0.80: its capture of the phone's own sound marks the whole
      *  app uncapturable and never sets it back, and Android keeps that until
      *  a restart (PlaybackActivityMonitor). Which feature starts it is not in
      *  WeChat's Java - only Tencent's streaming SDK, from native code - so
      *  both likely ones are named. */
-    private const val WECHAT_SHARED_SOUND =
-        "After a WeChat stream or screen share: only your side, until a restart"
+    private val WECHAT_SHARED_SOUND: Int get() = R.string.voip_note_wechat_shared_sound // a getter: KNOWN, above, reads it first
 
     /** For a package not on the list, which should never be recording - but
      *  a file the daemon made is saved whatever it is. Called "Messenger"
      *  until 1.12, when Meta's Messenger came on the list under that name:
      *  the two would have shared a chip and a row label. */
     private val OTHER = App("", "Other app", "voip")
+
+    /** [label] as the user reads it, in the app's language: an app's own
+     *  name as it is, [OTHER]'s in the words' language. Its label stays
+     *  English underneath, as no notification is matched against it. */
+    fun shown(label: String, words: Words): String = if (label == OTHER.label) words.get(R.string.voip_other_app) else label
 
     /** The tags a file name can carry, for reading names back. */
     internal val TAGS: Set<String> = (KNOWN + OTHER).map { it.tag }.toSet()
