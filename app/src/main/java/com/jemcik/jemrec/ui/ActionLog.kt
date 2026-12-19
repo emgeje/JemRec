@@ -1,5 +1,7 @@
 package com.jemcik.jemrec.ui
 
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.Words
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,7 +20,13 @@ private const val LOG_LIMIT = 8_000
  * snackbar for a failure of something the user did just now. Every part of
  * the view model says things through this one.
  */
-internal class ActionLog(private val state: MutableStateFlow<UiState>) {
+internal class ActionLog(
+    private val state: MutableStateFlow<UiState>,
+    /** The app's words, for the snackbar: the log stays English, as
+     *  Diagnostics is (the user's choice, 2026-12-17), so a report copied
+     *  from it reads the same whatever the phone's language. */
+    private val words: () -> Words,
+) {
 
     /** The answer to something the user just did - a share or a delete that
      *  did not work, a test call that could not be armed or must wait - for a
@@ -28,10 +36,15 @@ internal class ActionLog(private val state: MutableStateFlow<UiState>) {
     val notices: SharedFlow<String> = _notices.asSharedFlow()
 
     /** As say, and in a snackbar too: for the answer to something the user
-     *  did just now. */
-    fun tell(text: String) {
-        say(text)
-        _notices.tryEmit(text.replaceFirstChar { it.uppercase() })
+     *  did just now. [logged] in English for the log, [shown] with [args]
+     *  in the app's words for the snackbar. */
+    fun tell(logged: String, @StringRes shown: Int, vararg args: Any) = tell(logged) { it.get(shown, *args) }
+
+    /** As the one above, for a snackbar made of parts ([shown] puts them
+     *  together in the words it is given). */
+    fun tell(logged: String, shown: (Words) -> String) {
+        say(logged)
+        _notices.tryEmit(shown(words()).replaceFirstChar { it.uppercase() })
     }
 
     /** Named `say` rather than `append` on purpose: inside a buildString block

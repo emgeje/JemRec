@@ -2,8 +2,11 @@ package com.jemcik.jemrec.answering
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 
 /**
  * Whether the answering machine works on this phone - found out, not assumed.
@@ -164,7 +167,7 @@ object AnswerDiagnostics {
      * either ([MessagesProblem.trySwitch], 1.15's review). Null when there
      * is nothing to say. Pure.
      */
-    fun messagesProblem(messages: Map<String, Messages>, mixer: Set<String>, monoNow: Boolean): MessagesProblem? {
+    fun messagesProblem(messages: Map<String, Messages>, mixer: Set<String>, monoNow: Boolean, words: Words): MessagesProblem? {
         val (type, m) = messages.entries.sortedBy { it.key }.firstOrNull { (_, m) ->
             m.check != MessageCheck.RECORDED && (m.form == "mono" || m.form == "stereo-refused") == monoNow
         } ?: return null
@@ -172,13 +175,19 @@ object AnswerDiagnostics {
         // tests check it): the row's title says what it is about, a tap
         // goes to Settings, where the switch is.
         val stopped = m.check == MessageCheck.STOPPED
-        val found = if (stopped) "Recording stopped in the $type test" else "Silent after the beep in the $type test"
-        val way = if (m.form == "mono") "off" else "on"
+        val found = words.get(if (stopped) R.string.messages_stopped else R.string.messages_silent, typeName(type, words))
+        val off = m.form == "mono"
         return when {
-            type in mixer -> MessagesProblem("$found. Phone calls in mono is not used for these calls.", false)
-            m.form == "stereo-refused" -> MessagesProblem("$found, and this phone would not record it in mono.", false)
-            stopped -> MessagesProblem("$found. Switch $way Phone calls in mono, then test again.", true)
-            else -> MessagesProblem("$found. If the caller spoke, switch $way Phone calls in mono.", true)
+            type in mixer -> MessagesProblem(words.get(R.string.messages_mixer, found), false)
+            m.form == "stereo-refused" -> MessagesProblem(words.get(R.string.messages_no_mono, found), false)
+            stopped -> MessagesProblem(
+                words.get(if (off) R.string.messages_stopped_mono_off else R.string.messages_stopped_mono_on, found),
+                true,
+            )
+            else -> MessagesProblem(
+                words.get(if (off) R.string.messages_silent_mono_off else R.string.messages_silent_mono_on, found),
+                true,
+            )
         }
     }
 
@@ -209,17 +218,13 @@ object AnswerDiagnostics {
         val possible: Boolean get() = permissions && (inCallMusic || screening || audioUnread)
 
         /** Why not, in a sentence, or null. */
-        val problem: String?
+        @get:StringRes
+        val problem: Int?
             get() = when {
-                !permissions && "mute" in missing.split(',') ->
-                    "This phone does not let the recorder mute your microphone, so a caller would " +
-                        "hear the room."
-                !permissions && "calls" in missing.split(',') ->
-                    "The recorder cannot tell when another app is in a call here, so it would " +
-                        "never answer."
-                !permissions -> "The recorder lacks a permission it needs here."
-                !inCallMusic && !screening && !audioUnread ->
-                    "This phone has no way to play a greeting into a call: its audio has no in-call music output."
+                !permissions && "mute" in missing.split(',') -> R.string.checks_no_mute
+                !permissions && "calls" in missing.split(',') -> R.string.checks_no_calls
+                !permissions -> R.string.checks_no_permission
+                !inCallMusic && !screening && !audioUnread -> R.string.checks_no_output
                 else -> null
             }
     }
@@ -268,6 +273,13 @@ object AnswerDiagnostics {
      * from its start (2026-11-12). No mark ([wifi] 0, or -1: not read, or a recorder before
      * 0.31, which sends none) leaves the voice type to say, as before. Pure.
      */
+    /** A [callType] in the app's words: the technologies' names stay. */
+    fun typeName(type: String, words: Words): String = when (type) {
+        "Wi-Fi Calling" -> words.get(R.string.call_type_wifi)
+        "an unknown call type" -> words.get(R.string.call_type_unknown)
+        else -> type
+    }
+
     fun callType(voice: Int, wifi: Int): String = if (wifi == 1) "Wi-Fi Calling" else when (voice) {
         1, 2, 4, 7, 11, 16 -> "2G"
         3, 5, 6, 8, 9, 10, 12, 14, 15, 17 -> "3G"
@@ -485,17 +497,21 @@ object AnswerDiagnostics {
      *  at 360 dp with four types; grouped, three types fit whatever their
      *  verdicts, and four unless each has a verdict of its own (screen
      *  tests, 2026-12-03). Null when nothing was tested. Pure. */
-    fun summary(results: Map<String, Verdict>): String? {
+    fun summary(results: Map<String, Verdict>, words: Words): String? {
         if (results.isEmpty()) return null
         return Verdict.entries.mapNotNull { v ->
-            val types = results.filterValues { it == v }.keys.sorted()
+            val types = results.filterValues { it == v }.keys.sorted().map { typeName(it, words) }
             if (types.isEmpty()) return@mapNotNull null
-            val on = if (types.size == 1) types[0] else types.dropLast(1).joinToString(", ") + " and " + types.last()
+            val on = if (types.size == 1) {
+                types[0]
+            } else {
+                types.dropLast(1).joinToString(words.get(R.string.list_separator)) + " " + words.get(R.string.list_and) + " " + types.last()
+            }
             when (v) {
-                Verdict.WORKS -> "Works on $on"
-                Verdict.LIKELY -> "Very likely works on $on"
-                Verdict.FAILS -> "Does not work on $on"
-                Verdict.INCONCLUSIVE -> if (types.size == 1) "Test on $on did not finish" else "Tests on $on did not finish"
+                Verdict.WORKS -> words.get(R.string.tested_works, on)
+                Verdict.LIKELY -> words.get(R.string.tested_likely, on)
+                Verdict.FAILS -> words.get(R.string.tested_fails, on)
+                Verdict.INCONCLUSIVE -> words.plural(R.plurals.tested_unfinished, types.size, on)
             }
         }.joinToString("; ")
     }

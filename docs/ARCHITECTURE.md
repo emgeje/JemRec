@@ -51,6 +51,7 @@ this one is - or to check that it does what it says.
   [playing in the background](#playing-in-the-background) ·
   [playing at your ear](#playing-at-your-ear) ·
   [both sides in both ears](#both-sides-in-both-ears) · [three looks](#three-looks) ·
+  [languages](#languages) ·
   [a tap while it checks](#a-tap-while-the-app-is-checking) · [one window](#one-window) ·
   [keeping and deleting](#keeping-deleting-and-cleaning-up) ·
   [marks inside the recording](#marks-inside-the-recording) ·
@@ -6197,6 +6198,80 @@ On top, the header and the chips took half a landscape screen and left about
 one row in view (800 x 360 dp, every look). Android's window size classes put
 "99.78% of phones in landscape" in compact height, and show the top app bar
 only from medium height up in their example; the width is where the room is.
+
+## Languages
+
+Since 1.20 the app can speak more than one language, and speaks Hungarian
+as well as English: every screen, every notification, what TalkBack says,
+the dates and the plurals. It follows the phone's language, or from Android
+13 the one picked for JemRec alone in Android's settings (App languages). A
+language with no translation gets English, as before. The website, the
+manual and F-Droid's texts stay English. A new language is one translated
+file, which the build and the tests find by themselves: the steps are in
+[Developing JemRec](DEVELOPMENT.md#adding-a-language).
+
+**Android's own way.** The words are string resources, `res/values` in
+English and a `res/values-<language>` folder for each translation
+(`values-hu`), and the build writes the locale config Android 13's per-app
+language reads from them (`androidResources.generateLocaleConfig`, with
+`res/resources.properties` naming the default's language). No language
+picker of the app's own: BCR does the same, and Shizuku's own picker costs
+a library and a layer that applies the language at each start, which here
+would add something only on Android 12 (chenxiaolong/BCR and
+RikkaApps/Shizuku, read December 2026). `./gradlew lint` fails on a string
+a translation leaves out (`MissingTranslation`).
+
+**Code that builds a sentence takes words, not a Context.** The header's
+spoken line, a notification's text, a row's summary are made by plain Kotlin
+from the state, and that code takes a `Words` - a string or a plural by its
+id - instead of English text. The app hands it Android's resources; the
+tests hand it the strings.xml files themselves (`XmlWords`, which finds
+every translation in the res folder and picks a plural's form by CLDR's
+rules through ICU, as Android does), so a test of a sentence asserts the
+real words with no Android, and `WordsFidelityTest` holds `XmlWords` to
+Android's own reading of every string and plural, in every language. Whole
+sentences, never pieces glued together: another language puts the parts of
+a sentence in another order, and Hungarian gives a word after a name a
+suffix English has no place for, so there a name stands after a colon or in
+brackets ("Nem fogadott hívás: Dana").
+
+**Dates** are written by one function (`Dates.format`), in the pattern and
+the language of the strings they stand among: a row's "12 Oct, 14:05" in
+English is "okt. 12., 14:05" in Hungarian, in Latin digits in every
+language.
+
+**What stays English.** Diagnostics' contents - the self-test, the log, the
+reports copied for GitHub - stay English, so a report reads the same to the
+developer from any phone; Diagnostics' buttons and titles are translated
+(the user's choice, 2026-12-17). A message the app shows at the foot of the
+screen is in the app's language, and its copy in the log English
+(`ActionLog.tell`). The recorder (`shellserver/`) shows nothing to the user:
+its words are log lines. File names and every stored value are as before.
+
+**A language change brings nothing back.** Two notices remember what they
+last said, so that a notice put away is not posted again until it has
+something new to say: the battery's and the USB default's. They compare the
+English words (`Context.englishWords`), so a change of language is not
+something new. Notification channels take their names and descriptions
+from the strings, and are made again each time JemRec makes sure of them
+(`ensureChannels`), which renames them in the new language; Android takes
+a new name and description from that, and an importance only if it is
+lower (AOSP `PreferencesHelper`), so the user's own settings for a channel
+stand. The Messages channel, made once with the importance the user may
+have changed, is made again only when its name or description reads
+otherwise, with the importance it has.
+
+**Tested.** The screen tests draw in English with their PNGs as they were,
+and the main screens again in each translation (`TranslatedScreens`, a
+class for each language, `hu-*.png` for Hungarian), each scrolled through
+and read for English left in it: an English string whose translation is not
+chosen to be the same, or a common English word. A test fails when a
+translation in the res folder has no such class. Five Hungarian summaries
+ran to four lines at 360 dp, where the screen tests hold one to three
+(Material 3), and were made shorter. The emulator check `app_language` sets
+JemRec's own language to Hungarian on Android 13 and later, and reads the
+tabs, a Missed call notice, and the app come back in Hungarian after its
+process was ended in the background.
 
 ## A tap while the app is checking
 

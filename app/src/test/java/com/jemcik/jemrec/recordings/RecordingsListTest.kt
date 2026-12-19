@@ -206,7 +206,7 @@ class RecordingsListTest {
         assertEquals(3_000L, byName.getValue("20261020_101010_in.ogg").durationMillis)
         assertEquals("0:03", byName.getValue("20261020_101010_in.ogg").durationLabel)
         assertEquals("2 KB", byName.getValue("20261020_101010_in.ogg").sizeLabel)
-        assertEquals(Recordings.whenLabel(1_795_000_000_000L), byName.getValue("voice-note.ogg").whenLabel)
+        assertEquals(1_795_000_000_000L, byName.getValue("voice-note.ogg").whenMillis)
     }
 
     @Test fun keptAndMessageComeFromThePreferences() {
@@ -228,14 +228,14 @@ class RecordingsListTest {
         val now = System.currentTimeMillis()
         val ours = Recordings.describe("20261020_165705_out.ogg", uri, 1_572_864, 3_723_000, whenMillis = now)
         // The name's time, not the file's.
-        assertEquals("20 Oct, 16:57", ours.whenLabel)
+        assertEquals("20 Oct, 16:57", Recordings.whenLabel(ours.whenMillis, com.jemcik.jemrec.XmlWords.english, now))
         assertEquals("62:03", ours.durationLabel)
         assertEquals("1.5 MB", ours.sizeLabel)
         assertFalse(ours.incoming)
         val foreign = Recordings.describe("voice_in.ogg", uri, 1023, -5, whenMillis = now)
         // A name that is not ours: the file's time, and "_in." still read as incoming.
-        assertEquals(Recordings.whenLabel(now), foreign.whenLabel)
-        assertTrue(foreign.whenLabel.startsWith("Today "))
+        assertEquals(now, foreign.whenMillis)
+        assertTrue(Recordings.whenLabel(foreign.whenMillis, com.jemcik.jemrec.XmlWords.english, now).startsWith("Today "))
         assertEquals("--:--", foreign.durationLabel)
         assertEquals(0L, foreign.durationMillis)
         assertEquals("1023 B", foreign.sizeLabel)
@@ -263,7 +263,7 @@ class RecordingsListTest {
             for (language in listOf("uk", "ar", "fa")) {
                 Locale.setDefault(Locale.forLanguageTag(language))
                 // 3 November 2026, 14:30 UTC: not today.
-                assertEquals(language, "3 Nov, 14:30", Recordings.whenLabel(1_793_716_200_000L))
+                assertEquals(language, "3 Nov, 14:30", Recordings.whenLabel(1_793_716_200_000L, com.jemcik.jemrec.XmlWords.english))
             }
         } finally {
             Locale.setDefault(locale)

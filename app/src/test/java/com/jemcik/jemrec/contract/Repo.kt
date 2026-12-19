@@ -29,6 +29,16 @@ internal object Repo {
     /** The app's own code, as a release has it. */
     val app: String by lazy { tree("app/src/main/java") }
 
+    /** Every strings.xml: English (res/values) and each translation
+     *  (res/values-*), which the checks may read too (app_language). */
+    val strings: String by lazy {
+        file("app/src/main/res").listFiles().orEmpty()
+            .filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
+            .map { File(it, "strings.xml") }.filter { it.isFile }
+            .sortedBy { it.path }
+            .joinToString("\n") { it.readText() }
+    }
+
     /** The same, file by file - (its path under the tree, its code without
      *  comments) - for a test that must tie a call to where its arguments
      *  were made (ProblemButtonsTest). */
@@ -40,8 +50,15 @@ internal object Repo {
     val recorder: String by lazy { tree("shellserver/src") }
 
     /** All the code a phone runs: the app, its debug build (which the
-     *  emulator checks install), and the recorder. */
-    val sources: String by lazy { listOf(app, tree("app/src/debug/java"), recorder).joinToString("\n") }
+     *  emulator checks install), and the recorder - and the app's English
+     *  words, which the emulators show, since 1.20 moved the screens' text
+     *  into strings.xml. */
+    val sources: String by lazy {
+        listOf(
+            app, tree("app/src/debug/java"), recorder, strings,
+        )
+            .joinToString("\n")
+    }
 
     /**
      * [text] without its comments. Strings are kept whole, a comment's

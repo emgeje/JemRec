@@ -13,6 +13,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallRules
@@ -34,6 +36,7 @@ import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +87,10 @@ class MainViewModel @JvmOverloads constructor(
     /** How long after a flip of Start without Wi-Fi a close still due is
      *  tried again (setStartWithoutWifi). The tests' is short. */
     portCloseAgainMs: Long = 10_000,
+    /** The app's words, for what the list matches a search against (a
+     *  recording's time, written in the app's language). The tests that
+     *  give a mocked Application, which has no resources, give their own. */
+    words: (Application) -> Words = { it.words },
     /** Where the user was, kept through the end of the process in the
      *  background (SavedPlace): Android's own place for a view model's
      *  saved state, given by its factory (below); none in the tests that
@@ -119,7 +126,7 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     /** What the screen says about what it did: Diagnostics' log, snackbars. */
-    private val log = ActionLog(_state)
+    private val log = ActionLog(_state) { words(app) }
 
     /** Each action as the busy policy's table says (Action). */
     private val actions = Actions(_state, viewModelScope, log)
@@ -170,13 +177,14 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     /** The screen's reading of everything it shows from outside itself. */
-    private val reading = Reading(app, viewModelScope, _state, answer, playback, fill)
+    private val appWords: () -> Words = { words(app) }
+    private val reading = Reading(app, viewModelScope, _state, answer, playback, fill, appWords)
 
     /** Recently deleted's buttons, and Android's question before a move. */
     private val trash = TrashActions(app, _state, log, actions, reading)
 
     /** The lists: chips and search, paging, keep marks, selection. */
-    private val list = RecordingsList(app, viewModelScope, _state, log, actions, reading, playback, trash)
+    private val list = RecordingsList(app, viewModelScope, _state, log, actions, reading, playback, trash, appWords)
 
     /** What Settings changes, and the permission answers. */
     private val settings = SettingsActions(app, _state, log, actions, reading, answer, trash)
@@ -309,19 +317,19 @@ class MainViewModel @JvmOverloads constructor(
                         // silent kept every gone recording's notice up
                         // (1.19.1's review).
                         Log.i("JemRec", "link: ${link.kind} for a recording not listed while a place did not answer; its notice kept")
-                        tell("JemRec could not reach the folder that holds that recording")
+                        log.tell("JemRec could not reach the folder that holds that recording", R.string.said_folder_unreached)
                         return@launch
                     }
                     if (recording == null) {
                         // Gone by another way than JemRec's: a file manager's.
                         link.name?.let { Trash.left(app, it) }
-                        tell("that recording is no longer there")
+                        log.tell("that recording is no longer there", R.string.said_recording_gone)
                         return@launch
                     }
                     // Its row has to be on screen for its player to be, so
                     // whatever was narrowing the list goes, and the list
                     // brings the row into view.
-                    _state.update { it.revealing(recording.name) }
+                    _state.update { it.revealing(recording.name, appWords()) }
                     if (link.kind == DeepLink.Kind.SHARE) {
                         share(recording)
                     } else if (_state.value.playingName != recording.name || !_state.value.playing) {
@@ -651,8 +659,6 @@ class MainViewModel @JvmOverloads constructor(
         playback.close()
         answer.close()
     }
-
-    private fun tell(text: String) = log.tell(text)
 
     private fun say(text: String) = log.say(text)
 }

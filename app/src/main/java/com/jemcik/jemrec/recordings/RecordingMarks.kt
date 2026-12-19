@@ -390,9 +390,10 @@ internal object RecordingMarks {
             val caller = callers[recording.name]
             val fromName = recording.parsedName
             // A messenger call is never in the call log: who it was comes
-            // from its name, or from what was noted when it was saved, or it
-            // is simply that app's call.
-            val messenger = recording.app?.let { app -> noted[recording.name] ?: "$app call" }
+            // from its name, or from what was noted when it was saved. Left
+            // null, it is that app's call (Recordings.headline), in the
+            // language of the screen that shows it.
+            val messenger = noted[recording.name]?.takeIf { recording.app != null }
             recording.copy(
                 caller = caller?.label ?: fromName?.caller ?: fromName?.number ?: messenger,
                 callerPhoto = caller?.photo,

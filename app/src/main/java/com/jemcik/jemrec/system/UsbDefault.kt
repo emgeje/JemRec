@@ -4,7 +4,11 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
+import com.jemcik.jemrec.englishWords
 import com.jemcik.jemrec.recorder.DaemonClient
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -69,22 +73,22 @@ object UsbDefault {
     /** The notification's button's PendingIntent (see post). */
     internal const val SET_NONE_REQUEST = 3901
 
-    const val TITLE = "Locking your phone stops the recorder"
-    const val ACTION = "Set to No data transfer"
+    val TITLE = R.string.usb_title
+    val ACTION = R.string.usb_action
 
     /** Whether [functions] hold a data function: anything but debugging. */
     fun dataMode(functions: Long): Boolean = functions and FUNCTION_ADB.inv() != 0L
 
     /** [functions] in the words Developer options lists them in (AOSP
      *  Settings' "Use USB for" choices). */
-    fun name(functions: Long): String = when {
-        functions and FUNCTION_MTP != 0L -> "File transfer"
+    fun name(functions: Long, words: Words): String = when {
+        functions and FUNCTION_MTP != 0L -> words.get(R.string.usb_file_transfer)
         functions and FUNCTION_PTP != 0L -> "PTP"
-        functions and (FUNCTION_RNDIS or FUNCTION_NCM) != 0L -> "USB tethering"
+        functions and (FUNCTION_RNDIS or FUNCTION_NCM) != 0L -> words.get(R.string.usb_tethering)
         functions and FUNCTION_MIDI != 0L -> "MIDI"
-        functions and FUNCTION_UVC != 0L -> "Webcam"
-        dataMode(functions) -> "a data mode"
-        else -> "No data transfer"
+        functions and FUNCTION_UVC != 0L -> words.get(R.string.usb_webcam)
+        dataMode(functions) -> words.get(R.string.usb_a_data_mode)
+        else -> words.get(R.string.usb_no_data_transfer)
     }
 
     /**
@@ -95,23 +99,13 @@ object UsbDefault {
      * so the way by hand is said too, on the card where it stays (a
      * snackbar's goes in seconds).
      */
-    fun words(functions: Long, didNotStay: Boolean): String {
-        val now = name(functions)
-        val again = if (didNotStay) {
-            " To set it by hand: Developer options, Default USB configuration, No data transfer."
-        } else {
-            ""
-        }
-        return "Developer options' Default USB configuration is $now. With your screen lock, Android " +
-            "switches USB at every lock and unlock, and each switch stops JemRec's recorder, which may " +
-            "stay stopped until you open JemRec. Calls while the phone is locked can go unrecorded, and locking it " +
-            "during a call cuts the recording. With No data transfer, a computer only charges the phone " +
-            "until you choose File transfer in the USB notification.$again"
+    fun words(functions: Long, didNotStay: Boolean, words: Words): String {
+        val text = words.get(R.string.usb_text, name(functions, words))
+        return if (didNotStay) text + " " + words.get(R.string.usb_by_hand) else text
     }
 
     /** The notification's one line, collapsed. */
-    private fun collapsed(functions: Long): String =
-        "Default USB configuration is ${name(functions)}: calls while the phone is locked can go unrecorded."
+    private fun collapsed(functions: Long, words: Words): String = words.get(R.string.usb_collapsed, name(functions, words))
 
     /** The recorder's last answer; null before any. */
     fun stored(context: Context): Long? {
@@ -256,7 +250,8 @@ object UsbDefault {
             return
         }
         if (putAway(prefs, functions)) return
-        val words = words(functions, didNotStay(context, functions))
+        // In English: what KEY_TOLD keeps, whatever the app's language.
+        val words = words(functions, didNotStay(context, functions), context.englishWords)
         val told = prefs.getString(KEY_TOLD, null)
         if (told == words || (told == null && !postNew)) return
         if (told != null && !showing(context)) return
@@ -293,7 +288,7 @@ object UsbDefault {
         val prefs = Prefs.of(context)
         if (prefs.getString(KEY_TOLD, null) != toldBefore || putAway(prefs, functions)) return
         if (!onAndSetUp(context) || stored(context) != functions) return
-        if (words(functions, didNotStay(context, functions)) != words) return
+        if (words(functions, didNotStay(context, functions), context.englishWords) != words) return
         val seen = com.jemcik.jemrec.calls.AfterCall.notifyProblem(context, NOTIFICATION_ID, notification, "usb default")
         if (seen) prefs.edit { putString(KEY_TOLD, words) }
     }
@@ -325,8 +320,11 @@ object UsbDefault {
             com.jemcik.jemrec.DeepLink.intent(context, com.jemcik.jemrec.DeepLink.Kind.USB_DEFAULT_NONE),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // [words] is the English key; it says them in the app's language.
+        val shown = context.words
         return com.jemcik.jemrec.calls.AfterCall.problem(
-            context, TITLE, words, home, ACTION to setNone, collapsed = collapsed(functions),
+            context, shown.get(TITLE), words(functions, didNotStay(context, functions), shown), home, shown.get(ACTION) to setNone,
+            collapsed = collapsed(functions, shown),
         ).setOnlyAlertOnce(quietly).build()
     }
 
@@ -378,20 +376,20 @@ object UsbDefault {
 
     /** What the screen says of each outcome, in a snackbar; [cause] is the
      *  last revive's (RecorderHealth.cause), for [Outcome.NOT_STARTED]. */
-    internal fun said(outcome: Outcome, cause: com.jemcik.jemrec.recorder.RecorderHealth.Problem?): String = when (outcome) {
-        Outcome.SETTING -> "Setting Default USB configuration to No data transfer"
-        Outcome.NONE_ALREADY -> "Default USB configuration is No data transfer already"
+    internal fun said(outcome: Outcome, cause: com.jemcik.jemrec.recorder.RecorderHealth.Problem?, words: Words): String = when (outcome) {
+        Outcome.SETTING -> words.get(R.string.usb_said_setting)
+        Outcome.NONE_ALREADY -> words.get(R.string.usb_said_none_already)
         // Busy is a call ringing or up, recorded or not, a fetch - the app
         // collecting a recording, as right after every call - or a message
         // handed over still settling, which comes only with a call up or
         // just ended.
-        Outcome.BUSY -> "Not during a call, or while a recording is saved: try again in a moment"
-        Outcome.UNREADABLE -> "JemRec could not change it: set it in Developer options, Default USB configuration"
-        Outcome.NO_ANSWER -> "JemRec's recorder did not answer: try again in a moment"
+        Outcome.BUSY -> words.get(R.string.usb_said_busy)
+        Outcome.UNREADABLE -> words.get(R.string.usb_said_unreadable)
+        Outcome.NO_ANSWER -> words.get(R.string.usb_said_no_answer)
         // Not "did not answer, try again in a moment": no retry starts it
         // until its cause goes - Wi-Fi, the network allowed, the pairing -
         // so in Start recorder's words for each (reviews, rounds 2 and 4).
-        Outcome.NOT_STARTED -> com.jemcik.jemrec.ui.couldNotStart(cause)
+        Outcome.NOT_STARTED -> com.jemcik.jemrec.ui.couldNotStart(cause, words)
     }
 
     /**

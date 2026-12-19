@@ -2,9 +2,13 @@ package com.jemcik.jemrec.ui
 
 import android.app.Application
 import android.util.Log
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Told
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.capture.DebugNotificationCleaner
+import com.jemcik.jemrec.englishWords
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.NetworkRevive
@@ -18,6 +22,7 @@ import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.setup.SetupStep
 import com.jemcik.jemrec.system.AutoStart
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,17 +45,19 @@ private const val RECORDER_ELSEWHERE_MS = 30_000L
 
 /** Why Start recorder did not start it, by the cause its revive left; null
  *  is no cause kept - JemRec off, or setup unfinished. */
-internal fun notStarted(cause: RecorderHealth.Problem?): String = when (cause) {
-    RecorderHealth.Problem.NEEDS_WIFI -> "it needs Wi-Fi for a few seconds, or Start without Wi-Fi's port"
-    RecorderHealth.Problem.NETWORK_NOT_ALLOWED -> "Android has not allowed Wireless debugging on this Wi-Fi"
-    RecorderHealth.Problem.CANNOT_CONNECT -> "JemRec cannot connect to Wireless debugging - the pairing may be gone"
-    RecorderHealth.Problem.CANNOT_START -> "it would not start on this network"
-    null -> "JemRec is off, or setup has not finished"
-}
+internal fun notStarted(cause: RecorderHealth.Problem?, words: Words): String = words.get(
+    when (cause) {
+        RecorderHealth.Problem.NEEDS_WIFI -> R.string.not_started_needs_wifi
+        RecorderHealth.Problem.NETWORK_NOT_ALLOWED -> R.string.not_started_network_not_allowed
+        RecorderHealth.Problem.CANNOT_CONNECT -> R.string.not_started_cannot_connect
+        RecorderHealth.Problem.CANNOT_START -> R.string.not_started_cannot_start
+        null -> R.string.not_started_off
+    },
+)
 
 /** A start that failed, and why: Start recorder's line, and Set to No data
  *  transfer's when the recorder it needs would not start. */
-internal fun couldNotStart(cause: RecorderHealth.Problem?): String = "could not start the recorder: ${notStarted(cause)}"
+internal fun couldNotStart(cause: RecorderHealth.Problem?, words: Words): String = words.get(R.string.could_not_start, notStarted(cause, words))
 
 /**
  * Setup's steps and the recorder's state, from the screen: the setup check
@@ -477,14 +484,18 @@ internal class RecorderAndSetup(
     private val reconnecting = AtomicBoolean(false)
 
     private suspend fun finishSetupInternal() {
-        state.update { it.copy(step = SetupStep.FINISHING, finishFailed = null) }
+        state.update { it.copy(step = SetupStep.FINISHING, finishFailed = null, finishFailedShown = null) }
         Setup.finish(app)
             .onSuccess { log.say("recorder started") }
             .onFailure {
                 log.say("could not finish setup: ${it.message}")
                 // The step is FINISHING again, and its spinner says there is
                 // nothing left to do: with a Try again it is not a dead end.
-                state.update { s -> s.copy(finishFailed = it.message ?: "something went wrong") }
+                // A Told says it in the app's words; anything else is a
+                // fault inside JemRec, whose message is said as it is.
+                val logged = it.message ?: "something went wrong"
+                val shown = (it as? Told)?.shown ?: it.message ?: app.words.get(R.string.setup_went_wrong)
+                state.update { s -> s.copy(finishFailed = logged, finishFailedShown = shown) }
             }
         state.update { it.copy(step = Setup.currentStep(app)) }
     }
@@ -507,7 +518,7 @@ internal class RecorderAndSetup(
         if (CaptureDaemon.revive(app, request = CaptureDaemon.Request.USER)) {
             log.say("recorder running on 127.0.0.1:${CaptureDaemon.PORT}")
         } else {
-            log.say(couldNotStart(RecorderHealth.cause(app)))
+            log.say(couldNotStart(RecorderHealth.cause(app), app.englishWords))
         }
         reading.refresh()
     }
@@ -715,7 +726,10 @@ internal class RecorderAndSetup(
      */
     fun setUsbDefaultNone() = actions.run(Action.USB_DEFAULT_NONE) {
         val outcome = com.jemcik.jemrec.system.UsbDefault.setNone(app)
-        log.tell(com.jemcik.jemrec.system.UsbDefault.said(outcome, RecorderHealth.cause(app)))
+        val cause = RecorderHealth.cause(app)
+        log.tell(com.jemcik.jemrec.system.UsbDefault.said(outcome, cause, app.englishWords)) {
+            com.jemcik.jemrec.system.UsbDefault.said(outcome, cause, it)
+        }
         if (outcome == com.jemcik.jemrec.system.UsbDefault.Outcome.SETTING) com.jemcik.jemrec.system.UsbDefault.settle(app)
         reading.now()
     }

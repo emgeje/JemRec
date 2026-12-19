@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.minutesSeconds
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
@@ -151,6 +155,7 @@ private val CIRCLE = 40.dp
 @Composable
 internal fun StillReading(modifier: Modifier = Modifier) {
     var said by remember { mutableStateOf(false) }
+    val loading = stringResource(R.string.loading)
     LaunchedEffect(Unit) {
         delay(SAID_AFTER_MS)
         said = true
@@ -158,7 +163,7 @@ internal fun StillReading(modifier: Modifier = Modifier) {
     Box(
         modifier.defaultMinSize(CIRCLE, CIRCLE).semantics(mergeDescendants = true) {
             liveRegion = LiveRegionMode.Polite
-            if (said) contentDescription = "Loading"
+            if (said) contentDescription = loading
         },
     ) {
         if (said) CircularProgressIndicator()
@@ -177,7 +182,7 @@ internal fun NoMatches(why: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "No matches",
+            stringResource(R.string.no_matches),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -200,28 +205,37 @@ internal fun NoMatches(why: String) {
 @Composable
 internal fun DayHeading(day: Day, count: Int, calls: Boolean = false) {
     // Heard with what it counts: "Today, 3" said nothing of what the 3 was.
-    val said = "$count ${if (calls) "call" else "recording"}${if (count == 1) "" else "s"}"
+    val said = pluralStringResource(if (calls) R.plurals.calls_count else R.plurals.recordings_count, count, count)
+    val title = stringResource(dayTitle(day))
     when (LocalLook.current) {
         Look.MEMO -> LookHeading(
-            day.title, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            title, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
             end = count.toString(), endSaid = said,
         )
         Look.DECK -> LookHeading(
-            day.title, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+            title, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
             end = count.toString(), endSaid = said,
         )
         Look.MULTITRACK -> {
             // Recordings are the editor's clips; calls are calls.
-            val unit = if (calls) "CALL" else "CLIP"
             LookHeading(
-                day.title,
+                title,
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
-                end = if (count == 1) "1 $unit" else "$count ${unit}S",
+                end = pluralStringResource(if (calls) R.plurals.multitrack_calls else R.plurals.multitrack_clips, count, count),
                 flag = true,
                 endSaid = said,
             )
         }
     }
+}
+
+/** A day's heading's words. */
+@StringRes
+internal fun dayTitle(day: Day): Int = when (day) {
+    Day.TODAY -> R.string.day_today
+    Day.YESTERDAY -> R.string.day_yesterday
+    Day.EARLIER -> R.string.day_earlier
+    Day.OTHER -> R.string.day_other
 }
 
 /**
@@ -309,7 +323,7 @@ internal fun LookHeading(
 internal fun DirectionArrow(
     incoming: Boolean,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    description: String = if (incoming) "Incoming" else "Outgoing",
+    description: String = stringResource(if (incoming) R.string.incoming else R.string.outgoing),
 ) {
     // Right to left, the arrow is the mirror image - out up-left, in
     // down-right - as Material mirrors its call_made and call_received

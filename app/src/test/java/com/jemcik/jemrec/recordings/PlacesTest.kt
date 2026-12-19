@@ -89,7 +89,7 @@ class PlacesTest {
         FakeFolder.install(app)
         val at = 1_790_000_000_000L
         FakeFolder.file("voice-note.ogg", modified = at)
-        assertEquals(Recordings.whenLabel(at), Recordings.list(app).single().whenLabel)
+        assertEquals(at, Recordings.list(app).single().whenMillis)
     }
 
     @Test fun aTrashedRowDatesItselfAsTheListDoes() {
@@ -98,7 +98,7 @@ class PlacesTest {
         )
         val trashed = Trash.list(app).single()
         assertEquals("voice-note.ogg", trashed.name)
-        assertEquals(Recordings.whenLabel(1_790_000_000_000L), trashed.whenLabel)
+        assertEquals(1_790_000_000_000L, trashed.whenMillis)
     }
 
     @Test fun aPlaceThatCannotBeAskedLeavesTheOthers() {

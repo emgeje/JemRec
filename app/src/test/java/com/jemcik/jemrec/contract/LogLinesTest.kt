@@ -359,7 +359,7 @@ class LogLinesTest {
                 "opening port" to listOf("\"revive: \${if (open) \"opening\" else \"closing\"} port \$port, adbd said \""),
                 // port_number_own and port_other_used: Settings' line names the
                 // port by its number (startWithoutWifiSummary, portName).
-                "Port 5555" to listOf("number?.let { \"Port \$it\" }"),
+                "Port 5555" to listOf("words.get(R.string.port_named, it)", "<string name=\"port_named\">Port %1\$d</string>"),
                 // session_proof: a connect on the classic door let go
                 // (AdbTransport.connect's check, ConnectOp's report), and the
                 // proof's own line with its time (AdbTransport.prove).

@@ -32,7 +32,7 @@ class MainViewModelSelectionTest {
     private lateinit var vm: MainViewModel
 
     private fun rec(name: String, caller: String? = null) = Recording(
-        name = name, uri = uri, whenLabel = "Today 10:00", incoming = name.endsWith("_in.ogg"),
+        name = name, uri = uri, whenMillis = 0L, incoming = name.endsWith("_in.ogg"),
         durationLabel = "1:02", sizeLabel = "339 KB", caller = caller,
     )
 
@@ -48,7 +48,7 @@ class MainViewModelSelectionTest {
     /** A fresh ViewModel over these recordings. Recordings otherwise only
      *  enter state through refreshNow(), which is device-bound. */
     private fun given(vararg recordings: Recording) {
-        vm = MainViewModel(app, UiState(recordings = recordings.toList()))
+        vm = MainViewModel(app, UiState(recordings = recordings.toList()), words = { com.jemcik.jemrec.XmlWords.english })
     }
 
     @Before fun setUp() = given()

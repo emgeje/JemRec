@@ -4,8 +4,10 @@ import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.telephony.TelephonyManager
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.audio.AudioStream
 import com.jemcik.jemrec.audio.OggSink
 import com.jemcik.jemrec.audio.OpusOggWriter
@@ -21,6 +23,7 @@ import com.jemcik.jemrec.calls.CoverageHistory
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.CaptureDaemon
+import com.jemcik.jemrec.englishWords
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -177,7 +180,7 @@ object RecordingSaver {
 
         /** Could not fetch or the read broke off; the daemon copy is LEFT for a
          *  later retry. */
-        data class Failed(val reason: String) : Outcome {
+        data class Failed(@StringRes val reason: Int) : Outcome {
             /** The file could not be written - the storage full, likeliest -
              *  as opposed to a recorder out of reach or a transfer cut short. */
             val writing: Boolean get() = reason == NOT_WRITTEN || reason == UNPUBLISHED
@@ -1088,7 +1091,7 @@ object RecordingSaver {
         } catch (t: Throwable) {
             // Could not even reach the daemon: keep the file, try again later.
             Log.w(TAG, "save: cannot reach the daemon for $recfile, will retry", t)
-            return Outcome.Failed("The recorder could not be reached.")
+            return Outcome.Failed(R.string.save_unreachable)
         }
 
         // Tagged, unless writing this file has failed before: a work copy and
@@ -1139,7 +1142,7 @@ object RecordingSaver {
             }
             WriteOutcome.Ending.NOWHERE -> {
                 open.values.forEach { it.target.abandon() }
-                Outcome.Failed("There was nowhere to save it.")
+                Outcome.Failed(R.string.save_nowhere)
             }
             WriteOutcome.Ending.NOT_WRITTEN -> {
                 Log.e(TAG, "save: a file from $recfile could not be finished; keeping the daemon's copy")
@@ -1190,7 +1193,7 @@ object RecordingSaver {
             }
             WriteOutcome.Ending.BROKE_OFF -> {
                 open.values.forEach { it.target.abandon() }
-                Outcome.Failed("Something went wrong while saving it.")
+                Outcome.Failed(R.string.save_broke_off)
             }
             WriteOutcome.Ending.SWITCHED_OFF -> {
                 Log.i(TAG, "save: recording was switched off during $recfile; discarding it")
@@ -1500,7 +1503,7 @@ object RecordingSaver {
     /** Saving [recfile] failed again, for [reason]: noted, and given up on -
      *  the recorder's copy deleted - a week after the first time. */
     internal suspend fun failedAgain(context: Context, recfile: String, failed: Outcome.Failed) {
-        val reason = failed.reason
+        val reason = context.englishWords.get(failed.reason)
         if (failed.writing) noteWriteFailed(context, recfile)
         if (clock() - failingSince(context, recfile) > GIVE_UP_MS) {
             Log.w(TAG, "reconcile: giving up on $recfile ($reason)")
@@ -1517,8 +1520,8 @@ object RecordingSaver {
     /** The files whose write has failed: saved untagged from then on. */
     private const val KEY_WRITE_FAILED = "save_write_failed"
 
-    private const val NOT_WRITTEN = "The recording could not be written. Is the storage full?"
-    private const val UNPUBLISHED = "The recording could not be written."
+    private val NOT_WRITTEN = R.string.save_not_written
+    private val UNPUBLISHED = R.string.save_unpublished
 
     /** Whether writing [recfile] has failed before, noting nothing. */
     private fun writeFailedBefore(context: Context, recfile: String): Boolean =

@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.ui
 
 import android.net.Uri
+import com.jemcik.jemrec.XmlWords
 import com.jemcik.jemrec.calls.CallHistory
 import com.jemcik.jemrec.calls.CallHistory.Kind
 import com.jemcik.jemrec.calls.CallHistory.Status
@@ -37,13 +38,13 @@ class ListChipsTest {
             ListChip(ChipKind.FAVORITES),
             ListChip(ChipKind.SEARCH),
         )
-        assertEquals(listOf("Favourites", "WhatsApp", "Messages", "\u201Colivia\u201D"), narrowedBy(on, "  olivia "))
-        assertEquals(listOf("Phone"), narrowedBy(setOf(ListChip(ChipKind.SOURCE, PHONE_SOURCE)), ""))
+        assertEquals(listOf("Favourites", "WhatsApp", "Messages", "\u201Colivia\u201D"), narrowedBy(on, "  olivia ", XmlWords.english))
+        assertEquals(listOf("Phone"), narrowedBy(setOf(ListChip(ChipKind.SOURCE, PHONE_SOURCE)), "", XmlWords.english))
     }
 
     @Test fun nothingNarrowsWithNothingLitOrSearchOpenWithNothingTyped() {
-        assertEquals(emptyList<String>(), narrowedBy(emptySet(), ""))
-        assertEquals(emptyList<String>(), narrowedBy(setOf(ListChip(ChipKind.SEARCH)), "   "))
+        assertEquals(emptyList<String>(), narrowedBy(emptySet(), "", XmlWords.english))
+        assertEquals(emptyList<String>(), narrowedBy(setOf(ListChip(ChipKind.SEARCH)), "   ", XmlWords.english))
     }
 
     @Test fun aChipIsDrawnOnlyWhereItLeavesSomeButNotAll() {
@@ -120,7 +121,7 @@ class ListChipsTest {
         at = at, seconds = 60, kind = kind, label = label, number = "+44 20 7946 0000", favorite = favorite,
         recording = if (status == Status.RECORDED) {
             Recording(
-                name = "$label.ogg", uri = uri, whenLabel = "", incoming = true, durationLabel = "1:00",
+                name = "$label.ogg", uri = uri, whenMillis = 0L, incoming = true, durationLabel = "1:00",
                 sizeLabel = "1 MB", kept = kept, message = message,
             )
         } else {
@@ -163,7 +164,7 @@ class ListChipsTest {
     }
 
     private fun recording(name: String, favorite: Boolean = false, kept: Boolean = false, message: Boolean = false) = Recording(
-        name = name, uri = uri, whenLabel = "", incoming = true, durationLabel = "1:00", sizeLabel = "1 MB",
+        name = name, uri = uri, whenMillis = 0L, incoming = true, durationLabel = "1:00", sizeLabel = "1 MB",
         callerFavorite = favorite, kept = kept, message = message,
     )
 
@@ -179,7 +180,7 @@ class ListChipsTest {
         val overRecordings = chipsFor(recordings.map { it.chipFacts() }, emptySet()) - ListChip(ChipKind.SEARCH)
         assertEquals(6, overRecordings.size)
         for (chip in overRecordings) {
-            val left = filterRecordings(recordings, RecordingsNarrowing().tapped(chip))
+            val left = filterRecordings(recordings, RecordingsNarrowing().tapped(chip), XmlWords.english)
             assertTrue("$chip left ${left.size}", left.size in 1 until recordings.size)
         }
         val overCalls = chipsFor(calls.map { it.chipFacts() }, emptySet()) - ListChip(ChipKind.SEARCH)

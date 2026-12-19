@@ -1,10 +1,8 @@
 package com.jemcik.jemrec.ui
 
-import java.text.SimpleDateFormat
+import com.jemcik.jemrec.DatePatterns
+import com.jemcik.jemrec.Dates
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /*
  * The headings the Recordings and Calls lists are split under: Today,
@@ -20,11 +18,9 @@ import java.util.TimeZone
  * The headings. OTHER is for a recording whose name carries no time - a file
  * another app named, in the folder: the lists sort it last, and under
  * "Earlier" its row (dated by the file, which can say "Today 16:02") would
- * contradict the heading above it.
+ * contradict the heading above it. Their words are the screens' (dayTitle).
  */
-internal enum class Day(val title: String) {
-    TODAY("Today"), YESTERDAY("Yesterday"), EARLIER("Earlier"), OTHER("Other recordings"),
-}
+internal enum class Day { TODAY, YESTERDAY, EARLIER, OTHER }
 
 /** Which heading a moment goes under: no moment, OTHER; a moment later today
  *  (a clock moved back) is Today. */
@@ -58,38 +54,14 @@ internal fun dayStamp(now: Long): Int =
     Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
 
 /** When, as a row under [day] shows it: the time alone where the heading
- *  already says the day, the date as well under the others. */
-internal fun timeUnder(day: Day, at: Long): String {
-    val formats = formats()
-    return if (day == Day.TODAY || day == Day.YESTERDAY) {
-        formats.time.format(Date(at))
+ *  already says the day, the date as well under the others - in the
+ *  words' language and Latin digits (Dates). */
+internal fun timeUnder(day: Day, at: Long, patterns: DatePatterns): String =
+    if (day == Day.TODAY || day == Day.YESTERDAY) {
+        Dates.format(patterns.time, at, patterns.locale)
     } else {
-        formats.date.format(Date(at))
+        Dates.format(patterns.dayAndTime, at, patterns.locale)
     }
-}
-
-/**
- * The two formatters, made once per thread and remade only when the phone's
- * time zone changes: rows compose three times a second while a recording
- * plays, and a SimpleDateFormat is not cheap to build - nor safe to share
- * across threads, hence one per thread. Both in Latin digits and English
- * words, as the app's other times are, whatever the phone's language: the
- * date was in the phone's, which gave Arabic-Indic digits the looks' fonts do
- * not have, and a month in another language among English words.
- */
-private class Formats(val zone: TimeZone) {
-    val time = SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = zone }
-    val date = SimpleDateFormat("d MMM, HH:mm", Locale.US).apply { timeZone = zone }
-}
-
-private val formatsHere = ThreadLocal<Formats>()
-
-private fun formats(): Formats {
-    // getDefault() hands back a fresh copy each time, so compared by id.
-    val zone = TimeZone.getDefault()
-    return formatsHere.get()?.takeIf { it.zone.id == zone.id }
-        ?: Formats(zone).also(formatsHere::set)
-}
 
 private fun sameDay(a: Calendar, b: Calendar): Boolean =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)

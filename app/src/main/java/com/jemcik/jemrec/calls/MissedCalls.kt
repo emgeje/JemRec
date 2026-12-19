@@ -5,15 +5,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import com.jemcik.jemrec.Dates
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.CaptureDaemon
-import java.text.SimpleDateFormat
+import com.jemcik.jemrec.words
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 /**
  * Calls that should have been recorded and were not, said out loud.
@@ -147,11 +147,12 @@ internal object MissedCalls {
             .sortedByDescending { it.at }
         if (listed.isEmpty()) return
 
-        val title = if (listed.size == 1) "A call was not recorded" else "${listed.size} calls were not recorded"
-        val lines = listed.map { "${it.label}, ${at(it.at)}, ${AfterCall.length(it.seconds.toDouble())}" }
+        val words = context.words
+        val title = words.plural(R.plurals.missed_not_recorded, listed.size, listed.size)
+        val lines = listed.map { "${it.label}, ${at(it.at, words)}, ${AfterCall.length(it.seconds.toDouble())}" }
         val body = lines.take(5).joinToString("\n") +
-            (if (lines.size > 5) "\n…and ${lines.size - 5} more" else "") +
-            "\n\nRun the self-test to see why."
+            (if (lines.size > 5) "\n" + words.plural(R.plurals.missed_more, lines.size - 5, lines.size - 5) else "") +
+            "\n\n" + words.get(R.string.missed_see_why)
         val selfTest = PendingIntent.getActivity(
             context, 3201, DeepLink.intent(context, DeepLink.Kind.SELF_TEST, LINK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -162,7 +163,7 @@ internal object MissedCalls {
             context, 3202, DeepLink.intent(context, DeepLink.Kind.CALLS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = AfterCall.problem(context, title, body, calls, "Self-test" to selfTest, collapsed = lines.first())
+        val notification = AfterCall.problem(context, title, body, calls, words.get(R.string.self_test) to selfTest, collapsed = lines.first())
             .setDeleteIntent(seen(context))
             .setOnlyAlertOnce(true)
             // Callers' names are not for the lock screen: there it says only
@@ -204,14 +205,14 @@ internal object MissedCalls {
         AfterCall.cancelProblem(context, NOTIFICATION_ID)
     }
 
-    /** "14:05" today, "3 Oct 14:05" before that: Latin digits and English
-     *  months, as the rest of JemRec's times, among the notification's
-     *  English words. */
-    internal fun at(millis: Long, now: Long = System.currentTimeMillis()): String {
+    /** "14:05" today, "3 Oct 14:05" before that: Latin digits, and the
+     *  month in the language of the notification's [words] (Dates). */
+    internal fun at(millis: Long, words: Words, now: Long = System.currentTimeMillis()): String {
         val then = Calendar.getInstance().apply { timeInMillis = millis }
         val day = Calendar.getInstance().apply { timeInMillis = now }
         val today = then.get(Calendar.YEAR) == day.get(Calendar.YEAR) &&
             then.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR)
-        return SimpleDateFormat(if (today) "HH:mm" else "d MMM HH:mm", Locale.US).format(Date(millis))
+        val patterns = words.datePatterns
+        return Dates.format(if (today) patterns.time else words.get(R.string.date_day_time), millis, patterns.locale)
     }
 }

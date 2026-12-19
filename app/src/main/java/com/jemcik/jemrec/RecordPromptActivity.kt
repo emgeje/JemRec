@@ -85,7 +85,7 @@ class RecordPromptActivity : ComponentActivity() {
         setContent {
             JemRecTheme(Looks.choice(this)) {
                 RecordThisCallDialog(
-                    call = RecordPrompt.callText(incoming, app),
+                    call = RecordPrompt.callText(incoming, app, words),
                     onRecord = { answer(CallMonitorService.ACTION_RECORD_NOW) },
                     onNotNow = { answer(CallMonitorService.ACTION_DECLINE) },
                     onClose = { finish() },

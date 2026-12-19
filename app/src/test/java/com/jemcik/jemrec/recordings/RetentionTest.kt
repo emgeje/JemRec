@@ -23,7 +23,7 @@ class RetentionTest {
         part: Boolean = false,
     ) = Recording(
         name = name ?: RecordingStore.nameFor(Date(now - daysAgo * day), true),
-        uri = uri, whenLabel = "", incoming = true, durationLabel = "", sizeLabel = "",
+        uri = uri, whenMillis = 0L, incoming = true, durationLabel = "", sizeLabel = "",
         durationMillis = seconds * 1000, kept = kept, message = message, part = part,
     )
 

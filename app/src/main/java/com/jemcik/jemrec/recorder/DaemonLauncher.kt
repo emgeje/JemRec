@@ -4,14 +4,18 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.SystemClock
 import android.util.Log
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Told
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.capture.CallMonitorService
+import com.jemcik.jemrec.englishWords
 import com.jemcik.jemrec.hex
 import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -377,9 +381,11 @@ object DaemonLauncher {
             }
         }
         return runCatching {
-            check(AdbTransport.isConnected) {
-                "ADB is not connected, so the daemon cannot be started. " +
-                    "Connect once over Wi-Fi; after that recording needs no network."
+            if (!AdbTransport.isConnected) {
+                throw Told(
+                    context.englishWords.get(R.string.daemon_no_adb),
+                    context.words.get(R.string.daemon_no_adb),
+                )
             }
 
             // ONLY KILL SOMETHING THAT IS ACTUALLY IN THE WAY.

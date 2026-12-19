@@ -292,7 +292,7 @@ class BehaviourTest : ScreenTest() {
             Recording(
                 name = "202610%02d_1200%02d_in.ogg".format(Locale.US, 20 - i / 10, i % 60),
                 uri = Uri.parse("jemrec-test://$i"),
-                whenLabel = "",
+                whenMillis = 0L,
                 incoming = true,
                 durationLabel = "1:00",
                 sizeLabel = "1.0 MB",
@@ -647,7 +647,7 @@ class BehaviourTest : ScreenTest() {
         val state = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
         val vm = viewModel(
             state,
-            AnswerUi(greetingSeconds = 6.0, takeListening = true, greetingProblem = "Nothing was heard. Hold the phone as for a call, and speak."),
+            AnswerUi(greetingSeconds = 6.0, takeListening = true, greetingProblem = com.jemcik.jemrec.R.string.answer_take_silent),
         )
         show { AppScaffold(state, vm) }
         fun colourOf(text: String): androidx.compose.ui.graphics.Color {
@@ -726,13 +726,13 @@ class BehaviourTest : ScreenTest() {
         val take = Any()
         compose.runOnUiThread { Greeting.make(take) }
         compose.waitForIdle()
-        Greeting.ended("Nothing was heard. Hold the phone as for a call, and speak.")
+        Greeting.ended(com.jemcik.jemrec.R.string.answer_take_silent)
         compose.runOnUiThread { Greeting.made(take) }
         compose.waitForIdle()
         assertNull(vm.answer.state.value.greetingProblem)
         compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
         compose.waitForIdle()
-        assertEquals("Nothing was heard. Hold the phone as for a call, and speak.", vm.answer.state.value.greetingProblem)
+        assertEquals(com.jemcik.jemrec.R.string.answer_take_silent, vm.answer.state.value.greetingProblem)
     }
 
     @Test fun noLimitOnAMessageIsAskedAboutFirst() {
@@ -798,8 +798,8 @@ class BehaviourTest : ScreenTest() {
     }
 
     @Test fun theMachineOffForWantOfTrackingSaysWhy() {
-        assertEquals("Off - needs exact call tracking", answerSummary(AnswerUi(callTracking = false)))
-        assertEquals("Off", answerSummary(AnswerUi()))
+        assertEquals("Off - needs exact call tracking", answerSummary(AnswerUi(callTracking = false), com.jemcik.jemrec.XmlWords.english))
+        assertEquals("Off", answerSummary(AnswerUi(), com.jemcik.jemrec.XmlWords.english))
     }
 
     @Test fun theTileRowSaysWhenTheTileIsInThePanel() {
@@ -1025,7 +1025,7 @@ class BehaviourTest : ScreenTest() {
         // What the header would show, from the same facts: here AUTO, ANS and
         // DEL 90D lit, MSG dark - no messenger is installed on the test phone.
         val shown = headerMarks(marks(vm.state.value, answering = true), recorderStatus(vm.state.value))
-        assertEquals(listOf("AUTO", "ANS", "DEL 90D"), shown.filter { it.lit }.map { it.label })
+        assertEquals(listOf("AUTO", "ANS", "DEL 90D"), shown.filter { it.lit }.map { com.jemcik.jemrec.ui.markLabel(it, com.jemcik.jemrec.XmlWords.english) })
         for (mark in shown) compose.onNodeWithTag(markTag(mark), useUnmergedTree = true).assertExists()
         compose.onAllNodesWithText("ANS").assertCountEquals(0)
         compose.onNodeWithText("Automatic recording").performClick()
@@ -1641,7 +1641,7 @@ class BehaviourTest : ScreenTest() {
         val header = compose.onNodeWithContentDescription("Ready to record. Records automatically.", substring = true)
             .fetchSemanticsNode()
         assertEquals(
-            listOf(headerSpeech(vm.state.value, marks(vm.state.value, answering = false))),
+            listOf(headerSpeech(vm.state.value, marks(vm.state.value, answering = false), com.jemcik.jemrec.XmlWords.english)),
             header.config[SemanticsProperties.ContentDescription],
         )
         assertNull("words merged in beside the sentence", header.config.getOrNull(SemanticsProperties.Text))

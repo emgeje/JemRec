@@ -53,7 +53,7 @@ class DeepLinksTest : ScreenTest() {
     private fun recording(stamp: String, caller: String) = Recording(
         name = "${stamp}_in.ogg",
         uri = Uri.parse("jemrec-test://$stamp"),
-        whenLabel = "",
+        whenMillis = 0L,
         incoming = true,
         durationLabel = "1:00",
         sizeLabel = "1.0 MB",

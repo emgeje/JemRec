@@ -221,7 +221,7 @@ internal object DemoRecordings {
                 // waveform; the rest are names alone.
                 uri = (if (call === CALLS.first()) silentCall(context, call.seconds) else null)
                     ?: "jemrec-demo://call/${call.minutesAgo}".toUri(),
-                whenLabel = whenLabel(at),
+                whenMillis = at.time,
                 incoming = call.incoming,
                 durationLabel = minutesSeconds(call.seconds.toLong()),
                 sizeLabel = size(call.bytes),
@@ -238,17 +238,10 @@ internal object DemoRecordings {
         }
     }
 
-    // Both duplicated from Recordings, which keeps them private and is right to:
+    // Duplicated from Recordings, which keeps it private and is right to:
     // this is throwaway code in a source set that never ships, and a demo list
     // that reached into the real one would be a reason not to change the real
     // one later.
-
-    private fun whenLabel(at: Date): String {
-        val day = SimpleDateFormat("yyyyMMdd", Locale.US)
-        val time = SimpleDateFormat("HH:mm", Locale.US).format(at)
-        return if (day.format(at) == day.format(Date())) "Today $time"
-        else SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(at)
-    }
 
     private fun size(bytes: Long): String = when {
         bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / 1024.0 / 1024.0)

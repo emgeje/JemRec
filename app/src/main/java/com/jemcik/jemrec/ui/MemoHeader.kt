@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,9 +42,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.MemoColors
 import com.jemcik.jemrec.ui.theme.memoColors
+import com.jemcik.jemrec.words
 
 /**
  * Memo's header: one strip - the record button, the state in words, the gear
@@ -66,13 +71,15 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
     val haptics = LocalHapticFeedback.current
     val status = recorderStatus(state)
     val marks = marks(state, answering)
-    val (title, titleColor) = when (status) {
-        RecorderStatus.READY -> "Ready to record" to c.ready
-        RecorderStatus.STARTING -> "Starting..." to c.idle
-        RecorderStatus.CHECKING -> "Checking..." to c.idle
-        RecorderStatus.OFF -> "Off" to c.idle
-        RecorderStatus.CANNOT -> "Cannot record" to c.alarm
+    val (titleId, titleColor) = when (status) {
+        RecorderStatus.READY -> R.string.memo_ready to c.ready
+        RecorderStatus.STARTING -> R.string.memo_starting to c.idle
+        RecorderStatus.CHECKING -> R.string.memo_checking to c.idle
+        RecorderStatus.OFF -> R.string.memo_off to c.idle
+        RecorderStatus.CANNOT -> R.string.memo_cannot to c.alarm
     }
+    val title = stringResource(titleId)
+    val words = words()
     Column(
         Modifier
             .fillMaxWidth()
@@ -110,7 +117,7 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
             // clearAndSetSemantics (SemanticsProperties.hideFromAccessibility's
             // KDoc).
             Column(
-                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = headerSpeech(state, marks)
+                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = headerSpeech(state, marks, words)
                     // Said when it changes - Checking to Ready, say - as
                     // Compose's semantics guide asks of content that changes
                     // on its own (liveRegion, Polite; review, 2026-11-18).
@@ -127,7 +134,7 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
                 SteadyLine(
                     sizes = {
                         MemoMarks(c, marks)
-                        for (each in Instruction.entries) MemoSmall(memoWords(each), c.idle)
+                        for (each in Instruction.entries) MemoSmall(stringResource(memoWords(each)), c.idle)
                     },
                 ) {
                     if (status == RecorderStatus.CHECKING) {
@@ -137,12 +144,12 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
                         MemoMarks(c, marks, Modifier.clearAndSetSemantics { })
                     } else if (instruction.tap != null) {
                         MemoSmall(
-                            memoWords(instruction),
+                            stringResource(memoWords(instruction)),
                             MaterialTheme.colorScheme.primary,
                             Modifier.instructionTap(vm, instruction),
                         )
                     } else {
-                        Box(Modifier.clearAndSetSemantics { }) { MemoSmall(memoWords(instruction), c.idle) }
+                        Box(Modifier.clearAndSetSemantics { }) { MemoSmall(stringResource(memoWords(instruction)), c.idle) }
                     }
                 }
             }
@@ -154,17 +161,18 @@ internal fun MemoHeader(state: UiState, vm: MainViewModel, answering: Boolean, p
 }
 
 /** Memo's words for what the header asks of the user. */
-private fun memoWords(instruction: Instruction): String = when (instruction) {
-    Instruction.SWITCH_ON -> "Tap the button to record calls"
-    Instruction.SWITCH_ON_OVER_WIFI -> "Debugging off · turn on over Wi-Fi"
-    Instruction.ALLOW_WIFI -> "Tap to allow this Wi-Fi"
+@StringRes
+private fun memoWords(instruction: Instruction): Int = when (instruction) {
+    Instruction.SWITCH_ON -> R.string.memo_switch_on
+    Instruction.SWITCH_ON_OVER_WIFI -> R.string.memo_switch_on_over_wifi
+    Instruction.ALLOW_WIFI -> R.string.memo_allow_wifi
     // Short enough for one line on the Honor: "Join any Wi-Fi - it resumes
     // on its own" took two there, and its line kept room for both.
-    Instruction.JOIN_WIFI -> "Join any Wi-Fi to resume"
-    Instruction.PAIR_AGAIN -> "Tap to pair again"
-    Instruction.START_AGAIN -> "Tap to start it again"
-    Instruction.TURN_ON_NOTIFICATIONS -> "Tap to turn on notifications"
-    Instruction.ALLOW_BACKGROUND -> "Battery Restricted · tap to allow"
+    Instruction.JOIN_WIFI -> R.string.memo_join_wifi
+    Instruction.PAIR_AGAIN -> R.string.memo_pair_again
+    Instruction.START_AGAIN -> R.string.memo_start_again
+    Instruction.TURN_ON_NOTIFICATIONS -> R.string.memo_turn_on_notifications
+    Instruction.ALLOW_BACKGROUND -> R.string.memo_allow_background
 }
 
 /** The state: shrunk to fit one line, unless not [fitted] - the full size,
@@ -208,23 +216,22 @@ private fun MemoMarks(c: MemoColors, marks: Marks, modifier: Modifier = Modifier
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     MemoMark(mark, c)
-                    MemoSmall(if (marks.automatic) "Automatic" else "Asks each call", c.idle)
+                    MemoSmall(stringResource(if (marks.automatic) R.string.memo_automatic else R.string.memo_asks_each_call), c.idle)
                 }
-                mark.lit -> MemoMark(
-                    mark,
-                    c,
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = memoMarkWords(mark) },
-                )
+                mark.lit -> {
+                    val said = memoMarkWords(mark, words())
+                    MemoMark(mark, c, Modifier.semantics(mergeDescendants = true) { contentDescription = said })
+                }
             }
         }
     }
 }
 
-private fun memoMarkWords(mark: HeaderMark): String = when (mark.setting) {
+private fun memoMarkWords(mark: HeaderMark, words: Words): String = when (mark.setting) {
     Marked.MODE -> ""
-    Marked.ANSWERING -> "Answering machine on"
-    Marked.MESSENGERS -> "Messenger calls on"
-    Marked.AUTO_DELETE -> "Auto-delete after ${ageWords(mark.days)}"
+    Marked.ANSWERING -> words.get(R.string.memo_mark_answering)
+    Marked.MESSENGERS -> words.get(R.string.memo_mark_messengers)
+    Marked.AUTO_DELETE -> words.get(R.string.memo_mark_auto_delete, ageWords(mark.days, words))
 }
 
 /**
@@ -254,7 +261,7 @@ internal fun MemoMark(mark: HeaderMark, c: MemoColors, modifier: Modifier = Modi
             Marked.MESSENGERS -> Icon(SettingsIcons.Chat, contentDescription = null, tint = c.idle, modifier = glyph.size(14.dp * scale))
             Marked.AUTO_DELETE -> {
                 Icon(Icons.Filled.Delete, contentDescription = null, tint = c.idle, modifier = glyph.size(14.dp * scale))
-                if (mark.lit) MemoSmall(ageShort(mark.days), c.idle)
+                if (mark.lit) MemoSmall(ageShort(mark.days, words()), c.idle)
             }
         }
     }

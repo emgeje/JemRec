@@ -1,5 +1,6 @@
 package com.jemcik.jemrec.contract
 
+import com.jemcik.jemrec.XmlWords
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -86,10 +87,17 @@ class ScreenWordsTest {
     }
 
     /** What the app writes: its string literals, those joined by `+` as one
-     *  - not its code, where a word may stand as a name (review round 9). */
+     *  - not its code, where a word may stand as a name (review round 9) -
+     *  and its English strings and plurals, as Android reads them
+     *  (XmlWords.unescape); the checks run on English phones - but for
+     *  app_language, which reads a translation's (1.20). */
     private val written: String by lazy {
         val joined = Repo.app.replace(Regex(""""\s*\+\s*""""), "")
-        Regex(""""((?:[^"\\\n]|\\.)*)"""").findAll(joined).joinToString("\n") { it.groupValues[1] }
+        val literals = Regex(""""((?:[^"\\\n]|\\.)*)"""").findAll(joined).joinToString("\n") { it.groupValues[1] }
+        val resources = Regex("""<(?:string|item)\b[^>]*>(.*?)</(?:string|item)>""", RegexOption.DOT_MATCHES_ALL)
+            .findAll(Repo.strings)
+            .joinToString("\n") { XmlWords.unescape(it.groupValues[1].replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")) }
+        literals + "\n" + resources
     }
 
     @Test fun everyWordTheChecksWaitForIsStillWritten() {

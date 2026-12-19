@@ -16,6 +16,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.media.AudioManager
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.R
@@ -42,6 +43,7 @@ import com.jemcik.jemrec.recordings.RecordingLibrary
 import com.jemcik.jemrec.recordings.RecordingSaver
 import com.jemcik.jemrec.recordings.SavePlan
 import com.jemcik.jemrec.recordings.reactToCall
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -1513,9 +1515,10 @@ class CallMonitorService : Service() {
                 recordTicket = RecordPrompt.ticket(this),
             ),
         )
+        val words = this.words
         val builder = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle(notice.title)
-            .setContentText(notice.text)
+            .setContentTitle(words.get(CallNoticeWords.title(notice.says)))
+            .setContentText(words.get(CallNoticeWords.text(notice.says)))
             .setSmallIcon(R.drawable.ic_notify_mic)
             .setContentIntent(tap)
             .setOngoing(true)
@@ -1523,8 +1526,8 @@ class CallMonitorService : Service() {
             // (Notification.CATEGORY_SERVICE): what this is, for the shade.
             .setCategory(Notification.CATEGORY_SERVICE)
         notice.buttonTicket?.let { ticket ->
-            builder.addAction(messageAction("Talk to them", R.drawable.ic_notify_call, ACTION_TALK, ticket))
-                .addAction(messageAction("Hang up", R.drawable.ic_notify_call_end, ACTION_HANG_UP, ticket))
+            builder.addAction(messageAction(words.get(R.string.notice_talk), R.drawable.ic_notify_call, ACTION_TALK, ticket))
+                .addAction(messageAction(words.get(R.string.notice_hang_up), R.drawable.ic_notify_call_end, ACTION_HANG_UP, ticket))
         }
         notice.recordTicket?.let { builder.addAction(RecordPrompt.keptRecord(this, it)) }
         val notification: Notification = builder
@@ -1623,7 +1626,7 @@ class CallMonitorService : Service() {
      * permanently visible and must never make a sound, this is rare and must
      * not be missed. Not ongoing, and dismissible - it is news, not status.
      */
-    private fun reportNotRecorded(reason: String) {
+    private fun reportNotRecorded(@StringRes reason: Int) {
         // The ongoing notification must stop claiming otherwise - for the
         // call that ended. A call up now, the next one, says what is
         // happening to it: a failure set on it said "Not recording this
@@ -1656,7 +1659,7 @@ class CallMonitorService : Service() {
         LEGACY_CHANNEL_IDS.forEach { manager.deleteChannelWhenSafe(it) }
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Call recording",
+            words.get(R.string.channel_call_recording),
             // LOW: permanently visible, so it must never make a sound.
             NotificationManager.IMPORTANCE_LOW,
         ).apply {

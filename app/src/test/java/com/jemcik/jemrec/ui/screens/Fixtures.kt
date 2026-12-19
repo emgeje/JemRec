@@ -39,11 +39,11 @@ object Fixtures {
         app: String? = null,
         favorite: Boolean = false,
         kept: Boolean = false,
-        whenLabel: String = "",
+        whenMillis: Long = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).parse(stamp)!!.time,
     ) = Recording(
         name = "${stamp}_${if (incoming) "in" else "out"}${app?.let { "_$it" } ?: ""}.ogg",
         uri = Uri.parse("jemrec-test://$stamp"),
-        whenLabel = whenLabel,
+        whenMillis = whenMillis,
         incoming = incoming,
         durationLabel = duration,
         sizeLabel = "1.2 MB",
@@ -60,7 +60,7 @@ object Fixtures {
         recording("20261019_131600", true, "Daniel Okafor", "41:02", kept = true),
         recording("20261017_144600", false, "477", "1:19"),
         recording("20261012_111600", true, "Sofia Marchetti", "8:54"),
-        recording("20260928_091600", false, null, "0:15", whenLabel = "28 Sept, 09:16"),
+        recording("20260928_091600", false, null, "0:15"),
     )
 
     /** The list with one call recorded in two parts - the recorder lost
@@ -79,9 +79,9 @@ object Fixtures {
 
     /** Three recordings in Recently deleted, going in 5, 14 and 23 days -
      *  counted from now, as the screen counts them. */
-    fun trashed(): List<Recording> = recordings().take(3).zip(listOf("21 Oct, 16:02", "21 Oct, 15:24", "21 Oct, 10:11"))
-        .mapIndexed { i, (r, at) ->
-            r.copy(whenLabel = at, expiresAtMillis = System.currentTimeMillis() + (5 + i * 9) * 86_400_000L - 3_600_000L)
+    fun trashed(): List<Recording> = recordings().take(3)
+        .mapIndexed { i, r ->
+            r.copy(expiresAtMillis = System.currentTimeMillis() + (5 + i * 9) * 86_400_000L - 3_600_000L)
         }
 
     fun calls(): List<CallHistory.Call> {
