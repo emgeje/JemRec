@@ -27,12 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallButton.Face
 import com.jemcik.jemrec.ui.theme.JemRecColors
 import com.jemcik.jemrec.ui.theme.LocalLook
@@ -60,6 +62,7 @@ internal fun CallButtonPill(face: Face, onRecord: () -> Unit, onNotNow: () -> Un
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
+        val recordThis = stringResource(R.string.pill_record_this)
         when (face) {
             Face.ASK -> Row(
                 Modifier.height(IntrinsicSize.Min).heightIn(min = HEIGHT),
@@ -70,17 +73,17 @@ internal fun CallButtonPill(face: Face, onRecord: () -> Unit, onNotNow: () -> Un
                         .fillMaxHeight()
                         .heightIn(min = HEIGHT)
                         .clickable(role = Role.Button) { haptics.tap(); onRecord() }
-                        .semantics(mergeDescendants = true) { contentDescription = "Record this call" }
+                        .semantics(mergeDescendants = true) { contentDescription = recordThis }
                         .padding(start = 20.dp, end = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Dot()
-                    Text("Record", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.ask_record), style = MaterialTheme.typography.titleMedium)
                 }
                 VerticalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 IconButton(onClick = { haptics.tap(); onNotNow() }, modifier = Modifier.padding(horizontal = 4.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "Not now")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_not_now))
                 }
             }
             Face.STARTING, Face.RECORDING -> Row(
@@ -94,7 +97,7 @@ internal fun CallButtonPill(face: Face, onRecord: () -> Unit, onNotNow: () -> Un
                 // Lit once the recorder has said it records, not before.
                 if (face == Face.RECORDING) Dot()
                 Text(
-                    if (face == Face.RECORDING) "Recording" else "Starting",
+                    stringResource(if (face == Face.RECORDING) R.string.pill_recording else R.string.pill_starting),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }

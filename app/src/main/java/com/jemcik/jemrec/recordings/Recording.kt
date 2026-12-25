@@ -3,11 +3,11 @@ package com.jemcik.jemrec.recordings
 import android.content.Context
 import android.content.IntentSender
 import android.net.Uri
+import com.jemcik.jemrec.Dates
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.minutesSeconds
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * One recording, described the way a person would describe it.
@@ -20,7 +20,10 @@ import java.util.Locale
 data class Recording(
     val name: String,
     val uri: Uri,
-    val whenLabel: String,
+    /** When the call began, from the name - or, for a name that says no
+     *  time, the file's date. Shown in the screen's words
+     *  (Recordings.whenLabel), so a change of language reaches it. */
+    val whenMillis: Long,
     val incoming: Boolean,
     val durationLabel: String,
     val sizeLabel: String,
@@ -107,21 +110,16 @@ data class Recording(
     /** The messenger a call was in - "Viber" - or null for a phone call. */
     val app: String? get() = parsedName?.app?.let(VoipApps::labelForTag)
 
+    /** Whose colour the row has in Multitrack (CallerColours): the caller,
+     *  or for a messenger call with nobody known, "WhatsApp call" - the key
+     *  those colours were kept under before the headline was translated,
+     *  and the same in every language, so a colour stays through a change
+     *  of language. Never shown. */
+    val colourKey: String? get() = caller ?: app?.let { "$it call" }
+
     /** Whether [incoming] is known. A messenger call whose app did not say
      *  which way it went shows no arrow rather than a guessed one. */
     val directionKnown: Boolean get() = parsedName?.let { it.app == null || it.incoming != null } ?: true
-
-    /** Whoever the call was with takes the headline when it is known, so the
-     *  time steps down into the subtitle rather than being dropped. */
-    val title: String get() = caller ?: whenLabel
-
-    /** The direction is drawn as an arrow beside this, not spelled out in it. */
-    val subtitle: String
-        get() = if (caller == null) {
-            "$durationLabel · $sizeLabel"
-        } else {
-            "$whenLabel · $durationLabel"
-        }
 }
 
 /** The outcome of moving a whole list of them to the trash at once. */
@@ -214,7 +212,7 @@ internal object Recordings {
         return Recording(
             name = name,
             uri = uri,
-            whenLabel = whenLabel(parsed?.startedAt ?: whenMillis),
+            whenMillis = parsed?.startedAt ?: whenMillis,
             incoming = parsed?.incoming ?: RecordingStore.isIncoming(name),
             durationLabel = duration(durationMillis),
             sizeLabel = size(sizeBytes),
@@ -222,18 +220,25 @@ internal object Recordings {
         )
     }
 
+    /** What a recording's row and controls name it by: who, or for a
+     *  messenger call with nobody known, that app's call ("WhatsApp call"),
+     *  in the words' language. Made when shown rather than kept in the
+     *  list: the list outlives a change of the app's language, the screen
+     *  does not. Null for a phone call with nobody known: its time heads it. */
+    internal fun headline(recording: Recording, words: Words): String? =
+        recording.caller ?: recording.app?.let { words.get(R.string.messenger_call, VoipApps.shown(it, words)) }
+
     /** "Today 16:53" reads better than a date for the common case, which is a
-     *  call from the last few minutes. In Latin digits and English words in
-     *  any language, as the app's other times are (the looks' fonts have no
-     *  Arabic-Indic digits). */
-    internal fun whenLabel(millis: Long): String {
-        val stamp = Date(millis)
-        val day = SimpleDateFormat("yyyyMMdd", Locale.US)
-        val time = SimpleDateFormat("HH:mm", Locale.US).format(stamp)
-        return if (day.format(stamp) == day.format(Date())) {
-            "Today $time"
+     *  call from the last few minutes. In the words' language and Latin
+     *  digits, as the app's other times are (Dates: the looks' fonts have
+     *  no Arabic-Indic digits). */
+    internal fun whenLabel(millis: Long, words: Words, now: Long = System.currentTimeMillis()): String {
+        val patterns = words.datePatterns
+        val day = "yyyyMMdd"
+        return if (Dates.format(day, millis, patterns.locale) == Dates.format(day, now, patterns.locale)) {
+            words.get(R.string.when_today, Dates.format(patterns.time, millis, patterns.locale))
         } else {
-            SimpleDateFormat("d MMM, HH:mm", Locale.US).format(stamp)
+            Dates.format(patterns.dayAndTime, millis, patterns.locale)
         }
     }
 

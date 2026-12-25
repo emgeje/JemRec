@@ -1,5 +1,8 @@
 package com.jemcik.jemrec.recorder
 
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
+import com.jemcik.jemrec.words
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -65,8 +68,8 @@ object OffReminder {
      *  at how long that takes, not a measurement. */
     internal const val AFTER_MS = 60L * 60 * 1000
 
-    internal const val TITLE = "JemRec is still off"
-    internal const val ACTION = "Turn on"
+    internal val TITLE = R.string.off_reminder_title
+    internal val ACTION = R.string.action_turn_on
 
     /** The group a reminder posted in a call is put in (AfterCall.silenced). */
     private const val SILENT_GROUP = "jemrec.off.silent"
@@ -116,6 +119,7 @@ object OffReminder {
         val text = words(
             answeringMachine = AnsweringMachine.enabled(context),
             needsWifi = DebugSwitchesOff.recorderGone(context) && !StartWithoutWifi.readyForUser(context),
+            words = context.words,
         )
         post(context, build(context, text, inCall = CaptureDaemon.callInProgress(context)))
     }
@@ -145,10 +149,10 @@ object OffReminder {
      *  the header to say after the tap. Asked from here it could seem lost
      *  when it is not: Android cuts a background app off from the recorder's
      *  loopback in Doze and the restricted bucket. */
-    internal fun words(answeringMachine: Boolean, needsWifi: Boolean): String = listOfNotNull(
-        "Calls are not being recorded.",
-        "The answering machine is off too.".takeIf { answeringMachine },
-        "Turning JemRec on needs Wi-Fi.".takeIf { needsWifi },
+    internal fun words(answeringMachine: Boolean, needsWifi: Boolean, words: Words): String = listOfNotNull(
+        words.get(R.string.off_reminder_not_recording),
+        words.get(R.string.off_reminder_machine_off).takeIf { answeringMachine },
+        words.get(R.string.off_reminder_needs_wifi).takeIf { needsWifi },
     ).joinToString(" ")
 
     /**
@@ -173,7 +177,8 @@ object OffReminder {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        return AfterCall.problem(context, TITLE, text, home, ACTION to turnOn)
+        val words = context.words
+        return AfterCall.problem(context, words.get(TITLE), text, home, words.get(ACTION) to turnOn)
             // Not an error: a state the user chose.
             .setCategory(Notification.CATEGORY_STATUS)
             // One sound: a job cut short before WorkManager noted its end is

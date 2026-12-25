@@ -30,10 +30,10 @@ class RecordingFilterTest {
         caller: String? = null,
         number: String? = null,
         favorite: Boolean = false,
-        whenLabel: String = "7 Sep, 16:53",
+        whenMillis: Long = at ?: now,
         name: String = if (at == null) "not-one-of-ours.txt" else RecordingStore.nameFor(Date(at), incoming),
     ) = Recording(
-        name = name, uri = uri, whenLabel = whenLabel, incoming = incoming,
+        name = name, uri = uri, whenMillis = whenMillis, incoming = incoming,
         durationLabel = "1:02", sizeLabel = "339 KB",
         caller = caller, number = number, callerFavorite = favorite,
     )
@@ -42,29 +42,49 @@ class RecordingFilterTest {
 
     @Test fun allKeepsEverythingInOrder() {
         val list = listOf(rec(now), rec(now - day), rec(null))
-        assertEquals(list.names(), filterRecordings(list, RecordingsNarrowing()).names())
+        assertEquals(list.names(), filterRecordings(list, RecordingsNarrowing(), com.jemcik.jemrec.XmlWords.english).names())
     }
 
     @Test fun favouritesNarrowToStarredContacts() {
         val alice = rec(now, caller = "Alice", favorite = true)
         val list = listOf(alice, rec(now, caller = "Bob"))
-        assertEquals(listOf(alice.name), filterRecordings(list, RecordingsNarrowing(favorites = true)).names())
-        assertEquals(2, filterRecordings(list, RecordingsNarrowing()).size)
+        assertEquals(listOf(alice.name), filterRecordings(list, RecordingsNarrowing(favorites = true), com.jemcik.jemrec.XmlWords.english).names())
+        assertEquals(2, filterRecordings(list, RecordingsNarrowing(), com.jemcik.jemrec.XmlWords.english).size)
     }
 
     @Test fun queryMatchesCallerCaseInsensitivelyAndIsTrimmed() {
         val alice = rec(caller = "Alice Smith")
         val list = listOf(alice, rec(caller = "Bob"))
-        assertEquals(listOf(alice.name), filterRecordings(list, RecordingsNarrowing(query = "  alice ")).names())
+        assertEquals(listOf(alice.name), filterRecordings(list, RecordingsNarrowing(query = "  alice "), com.jemcik.jemrec.XmlWords.english).names())
     }
 
     @Test fun queryMatchesNumberAndWhenLabelButNumberIsNotNormalised() {
-        val withNumber = rec(caller = "Alice", number = "+380501234567", whenLabel = "Today 16:53")
-        val list = listOf(withNumber, rec(caller = "Bob", whenLabel = "3 Sep, 09:10"))
-        assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "0501")).names())
-        assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "today")).names())
+        val withNumber = rec(caller = "Alice", number = "+380501234567", whenMillis = now)
+        val list = listOf(withNumber, rec(caller = "Bob", whenMillis = now - 10 * day))
+        assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "0501"), com.jemcik.jemrec.XmlWords.english).names())
+        assertEquals(listOf(withNumber.name), filterRecordings(list, RecordingsNarrowing(query = "today"), com.jemcik.jemrec.XmlWords.english).names())
         // Digits with a space in between do not match: search is a raw substring.
-        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(query = "380 50")).names())
+        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(query = "380 50"), com.jemcik.jemrec.XmlWords.english).names())
+    }
+
+    /** A messenger call with nobody known is that app's call, in the
+     *  screen's language, made when shown (the list outlives a change of
+     *  language); a known caller is theirs; a phone call with nobody known
+     *  has no headline, its time heads it. Search finds the headline. */
+    @Test fun aMessengerCallWithNobodyKnownIsThatAppsCall() {
+        val whatsapp = rec(name = "20260907_165331_in_whatsapp.ogg")
+        assertEquals("WhatsApp call", Recordings.headline(whatsapp, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("WhatsApp-hívás", Recordings.headline(whatsapp, com.jemcik.jemrec.XmlWords.hungarian))
+        assertEquals("Alice", Recordings.headline(whatsapp.copy(caller = "Alice"), com.jemcik.jemrec.XmlWords.english))
+        assertEquals(null, Recordings.headline(rec(), com.jemcik.jemrec.XmlWords.english))
+        // Its colour's key stays the English one in any language.
+        assertEquals("WhatsApp call", whatsapp.colourKey)
+        assertEquals("Alice", whatsapp.copy(caller = "Alice").colourKey)
+        val list = listOf(whatsapp, rec(caller = "Bob"))
+        assertEquals(
+            listOf(whatsapp.name),
+            filterRecordings(list, RecordingsNarrowing(query = "hívás"), com.jemcik.jemrec.XmlWords.hungarian).names(),
+        )
     }
 
     @Test fun nameForAndStartedAtMillisAgree() {
@@ -74,15 +94,6 @@ class RecordingFilterTest {
         assertEquals(at, rec(name = name).startedAtMillis)
         assertEquals("20260907_165331_out.ogg", RecordingStore.nameFor(Date(at), incoming = false))
     }
-
-    @Test fun callerTakesTheHeadlineAndTimeStepsDown() {
-        val anonymous = rec(whenLabel = "Today 16:53")
-        assertEquals("Today 16:53", anonymous.title)
-        assertEquals("1:02 · 339 KB", anonymous.subtitle)
-        val known = rec(caller = "Alice", whenLabel = "Today 16:53")
-        assertEquals("Alice", known.title)
-        assertEquals("Today 16:53 · 1:02", known.subtitle)
-    }
 }
 
 /** The Kept toggle: its own axis, like favourites. */
@@ -91,14 +102,14 @@ class KeptFilterTest {
     private val uri: Uri = Mockito.mock(Uri::class.java)
 
     private fun rec(name: String, kept: Boolean, favorite: Boolean = false) = Recording(
-        name = name, uri = uri, whenLabel = "7 Sep, 16:53", incoming = true,
+        name = name, uri = uri, whenMillis = 0L, incoming = true,
         durationLabel = "1:02", sizeLabel = "339 KB", callerFavorite = favorite, kept = kept,
     )
 
     @Test fun keptOnlyShowsOnlyKept() {
         val list = listOf(rec("a", kept = true), rec("b", kept = false))
-        assertEquals(listOf("a"), filterRecordings(list, RecordingsNarrowing(kept = true)).map { it.name })
-        assertEquals(listOf("a", "b"), filterRecordings(list, RecordingsNarrowing()).map { it.name })
+        assertEquals(listOf("a"), filterRecordings(list, RecordingsNarrowing(kept = true), com.jemcik.jemrec.XmlWords.english).map { it.name })
+        assertEquals(listOf("a", "b"), filterRecordings(list, RecordingsNarrowing(), com.jemcik.jemrec.XmlWords.english).map { it.name })
     }
 
     @Test fun keptAndFavouritesNarrowTogether() {
@@ -107,7 +118,7 @@ class KeptFilterTest {
             rec("kept", kept = true),
             rec("favourite", kept = false, favorite = true),
         )
-        assertEquals(listOf("both"), filterRecordings(list, RecordingsNarrowing(favorites = true, kept = true)).map { it.name })
+        assertEquals(listOf("both"), filterRecordings(list, RecordingsNarrowing(favorites = true, kept = true), com.jemcik.jemrec.XmlWords.english).map { it.name })
     }
 
     @Test fun aSourceLeavesOnlyTheCallsThatCameThatWayAndSourcesCombine() {
@@ -117,13 +128,13 @@ class KeptFilterTest {
         val telegram = rec("20261021_141000_in_telegram.ogg", kept = false)
         val phone = rec("20261021_101100_in.ogg", kept = false)
         val list = listOf(whatsapp, telegram, phone)
-        fun names(vararg sources: String) = filterRecordings(list, RecordingsNarrowing(sources = sources.toSet())).map { it.name }
+        fun names(vararg sources: String) = filterRecordings(list, RecordingsNarrowing(sources = sources.toSet()), com.jemcik.jemrec.XmlWords.english).map { it.name }
         assertEquals(listOf(whatsapp.name), names("whatsapp"))
         assertEquals(listOf(phone.name), names(PHONE_SOURCE))
         // Two sources: calls that came either way - a second can only widen.
         assertEquals(listOf(whatsapp.name, telegram.name), names("whatsapp", "telegram"))
         assertEquals(list.map { it.name }, names())
         // Still narrowed by the other chips: none of these is kept.
-        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(kept = true, sources = setOf("whatsapp", "telegram"))))
+        assertEquals(emptyList<String>(), filterRecordings(list, RecordingsNarrowing(kept = true, sources = setOf("whatsapp", "telegram")), com.jemcik.jemrec.XmlWords.english))
     }
 }

@@ -1,5 +1,7 @@
 package com.jemcik.jemrec.ui
 
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.words
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
@@ -79,7 +81,7 @@ internal object ChosenPeople {
         for (link in links(context)) {
             val cursor = context.contentResolver.query(link.toUri(), arrayOf(Contacts._ID, Contacts.DISPLAY_NAME), null, null, null)
             checkNotNull(cursor) { "no answer from the contacts" }.use {
-                if (it.moveToFirst()) add(Person(it.getLong(0), name(it.getString(1))))
+                if (it.moveToFirst()) add(Person(it.getLong(0), name(context, it.getString(1))))
             }
         }
     }
@@ -90,7 +92,8 @@ internal object ChosenPeople {
     /** How many are chosen here, the contacts allowed or not. Blocking. */
     fun count(context: Context): Int = (if (CallLogLookup.photosGranted(context)) here(context)?.size else null) ?: links(context).size
 
-    private fun name(inContacts: String?): String = inContacts?.takeIf(String::isNotBlank) ?: "Unnamed contact"
+    private fun name(context: Context, inContacts: String?): String =
+        inContacts?.takeIf(String::isNotBlank) ?: context.words.get(R.string.unnamed_contact)
 
     /** [people] looked for here ([match]); null if the contacts did not
      *  answer. Blocking. */
@@ -105,7 +108,7 @@ internal object ChosenPeople {
         val apart = people.zip(match.contacts).mapNotNull { (numbers, id) ->
             id?.let { it to numbers.filter { number -> having.getValue(number).none(ids::contains) } }
         }.toMap().filterValues { it.isNotEmpty() }
-        return Found(ids.map { id -> Person(id, nameOf(context.contentResolver, id) ?: return null) }, match.missing, apart)
+        return Found(ids.map { id -> Person(id, nameOf(context, id) ?: return null) }, match.missing, apart)
     }
 
     /** For each of a file's people the contact they are here, or null; and a
@@ -164,9 +167,9 @@ internal object ChosenPeople {
     }
 
     /** Null if the contacts did not answer. */
-    private fun nameOf(contacts: ContentResolver, id: Long): String? = runCatching {
-        contacts.query(ContentUris.withAppendedId(Contacts.CONTENT_URI, id), arrayOf(Contacts.DISPLAY_NAME), null, null, null)?.use {
-            name(if (it.moveToFirst()) it.getString(0) else null)
+    private fun nameOf(context: Context, id: Long): String? = runCatching {
+        context.contentResolver.query(ContentUris.withAppendedId(Contacts.CONTENT_URI, id), arrayOf(Contacts.DISPLAY_NAME), null, null, null)?.use {
+            name(context, if (it.moveToFirst()) it.getString(0) else null)
         }
     }.getOrNull()
 

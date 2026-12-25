@@ -14,7 +14,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.answering.AnsweringMachine
+import com.jemcik.jemrec.words
 import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.ui.AnswerUi
@@ -72,27 +75,37 @@ class SettingsFileScreenTest : ScreenTest() {
         return vm
     }
 
-    private val asking = SettingsFileUi(
-        asking = true,
-        changes = listOf(
-            SettingsChange("Whose calls to record", "Every call", "Only 2 contacts"),
-            SettingsChange("Answering machine: Longest message", "1 minute", "2 minutes"),
-            SettingsChange("Messenger calls", "Off", "WhatsApp, Viber (not on this phone yet)"),
-            SettingsChange("Quality", "Standard", "High"),
-            SettingsChange(
-                "Auto-delete old recordings", "Never", "Older than 90 days",
-                "Older ones here go to Recently deleted for 30 days. Kept ones stay",
+    /** A file's plan as SettingsPlan would put it, in the app's words for
+     *  the language under test, so a translated run shows no English. */
+    private val asking: SettingsFileUi get() {
+        val w = app.words
+        fun machine(@StringRes id: Int) = w.get(R.string.settings_file_machine, w.get(id))
+        return SettingsFileUi(
+            asking = true,
+            changes = listOf(
+                SettingsChange(w.get(R.string.whose_calls_title), w.get(R.string.rules_every), w.plural(R.plurals.rules_some, 2, 2)),
+                SettingsChange(machine(R.string.answer_longest_title), w.plural(R.plurals.answer_minutes, 1, 1), w.plural(R.plurals.answer_minutes, 2, 2)),
+                SettingsChange(
+                    w.get(R.string.messenger_calls_title), w.get(R.string.choice_off),
+                    "WhatsApp" + w.get(R.string.list_separator) + w.get(R.string.settings_file_not_installed, "Viber"),
+                ),
+                SettingsChange(w.get(R.string.quality_title), w.get(R.string.quality_standard), w.get(R.string.quality_high)),
+                SettingsChange(
+                    w.get(R.string.auto_delete_old_title), w.get(R.string.auto_delete_never),
+                    w.get(R.string.auto_delete_older_than, w.plural(R.plurals.age_words_days, 90, 90)),
+                    w.plural(R.plurals.settings_file_older_to_trash, 30, 30),
+                ),
             ),
-        ),
-        people = listOf(
-            FilePerson("Olena Koval"),
-            FilePerson("Taras Shevchuk", "The file also has +380441112233 and 2 more numbers for this person, not in this contact"),
-            FilePerson("+380931234567", "Not in this phone's contacts, so calls with this number are not recorded"),
-        ),
-        peopleLine = "Calls with these contacts are recorded",
-        notUsed = listOf("1 setting in the file is not one this version of JemRec can use"),
-        left = LeftByHand(people = 3, missing = listOf("+380931234567")),
-    )
+            people = listOf(
+                FilePerson("Olena Koval"),
+                FilePerson("Taras Shevchuk", w.plural(R.plurals.settings_file_apart_more, 2, "+380441112233", 2)),
+                FilePerson("+380931234567", w.get(R.string.settings_file_stranger_not_recorded)),
+            ),
+            peopleLine = w.get(R.string.rules_list_recorded),
+            notUsed = listOf(w.plural(R.plurals.settings_file_unusable, 1, 1)),
+            left = LeftByHand(people = 3, missing = listOf("+380931234567")),
+        )
+    }
 
     private val imported = SettingsFileUi(
         imported = 12,
@@ -231,7 +244,7 @@ class SettingsFileScreenTest : ScreenTest() {
             "Phone calls in mono, if you need it" to { it.screen == Screen.SETTINGS && it.settingsSpot == SettingsSpot.MONO },
         )) {
             val vm = viewModel(newPhone.copy(screen = Screen.SETTINGS_FILE, settingsFile = imported), AnswerUi())
-            assertEquals(title, leftToDo(imported.left, vm.state.value, AnswerUi()).count { it.title == title }, 1)
+            assertEquals(title, leftToDo(imported.left, vm.state.value, AnswerUi(), com.jemcik.jemrec.XmlWords.english).count { it.title == title }, 1)
             open(vm)
             compose.onNodeWithText(title).performClick()
             assertTrue("$title: ${vm.state.value.screen} ${vm.state.value.settingsSpot}", reached(vm.state.value))
@@ -284,31 +297,31 @@ class SettingsFileScreenTest : ScreenTest() {
      *  way in says what the screen is for again. */
     @Test fun whatIsDoneGoesOffTheList() {
         val left = LeftByHand(ByHand.entries.toSet(), nobodyChosen = true, people = 2, missing = listOf("1", "2"))
-        val before = leftToDo(left, newPhone, AnswerUi())
+        val before = leftToDo(left, newPhone, AnswerUi(), com.jemcik.jemrec.XmlWords.english)
         assertEquals(before.toString(), 7, before.size)
         val done = newPhone.copy(
             usingDefaultFolder = false, callButton = true, voipNames = true, startWithoutWifi = true, monoCalls = true,
             ruleContacts = CallRules.Contacts.ONLY, ruleChosen = Fixtures.chosen("Ann", "Bob"),
         )
-        assertEquals(emptyList<Any>(), leftToDo(left, done, AnswerUi(enabled = true)))
+        assertEquals(emptyList<Any>(), leftToDo(left, done, AnswerUi(enabled = true), com.jemcik.jemrec.XmlWords.english))
         // One at a time, each its own line.
         for (undo in listOf<(UiState) -> UiState>(
             { it.copy(usingDefaultFolder = true) }, { it.copy(callButton = false) }, { it.copy(voipNames = false) },
             { it.copy(startWithoutWifi = false) }, { it.copy(monoCalls = false) }, { it.copy(canReadContacts = false) },
-        )) assertEquals(1, leftToDo(left, undo(done), AnswerUi(enabled = true)).size)
-        assertEquals(1, leftToDo(left, done, AnswerUi()).size)
+        )) assertEquals(1, leftToDo(left, undo(done), AnswerUi(enabled = true), com.jemcik.jemrec.XmlWords.english).size)
+        assertEquals(1, leftToDo(left, done, AnswerUi(), com.jemcik.jemrec.XmlWords.english).size)
         // Not asked for where it would do nothing: the button without Ask
         // first, the names with no messenger recorded.
-        assertFalse(leftToDo(left, newPhone.copy(automatic = true), AnswerUi()).any { "Record button" in it.title })
-        assertFalse(leftToDo(left, newPhone.copy(voipEnabled = emptySet()), AnswerUi()).any { "who called" in it.title })
+        assertFalse(leftToDo(left, newPhone.copy(automatic = true), AnswerUi(), com.jemcik.jemrec.XmlWords.english).any { "Record button" in it.title })
+        assertFalse(leftToDo(left, newPhone.copy(voipEnabled = emptySet()), AnswerUi(), com.jemcik.jemrec.XmlWords.english).any { "who called" in it.title })
         // Nor before the messenger is here: its switch is not shown until then.
-        assertFalse(leftToDo(left, newPhone.copy(voipInstalled = emptyList()), AnswerUi()).any { "who called" in it.title })
+        assertFalse(leftToDo(left, newPhone.copy(voipInstalled = emptyList()), AnswerUi(), com.jemcik.jemrec.XmlWords.english).any { "who called" in it.title })
     }
 
     /** What waits for the call log and contacts is named, and only that. */
     @Test fun whatNeedsThePermissionsIsNamed() {
         fun said(state: UiState, answer: AnswerUi = AnswerUi(), left: LeftByHand = LeftByHand()) =
-            leftToDo(left, state, answer).singleOrNull { it.title == "Allow your call log and contacts" }?.summary
+            leftToDo(left, state, answer, com.jemcik.jemrec.XmlWords.english).singleOrNull { it.title == "Allow your call log and contacts" }?.summary
         val refused = newPhone.copy(canReadCallLog = false, canReadContacts = false)
         val rules = refused.copy(ruleContacts = CallRules.Contacts.ONLY)
         val names = refused.copy(fileNames = FileNames.Format.DATE_AND_NUMBER)
@@ -352,22 +365,22 @@ class SettingsFileScreenTest : ScreenTest() {
     /** Honor's names need Honor's folder, whatever folder is chosen. */
     @Test fun honorsNamesAskForHonorsFolder() {
         val honor = newPhone.copy(fileNames = FileNames.Format.HONOR, honorDialer = true, usingDefaultFolder = false)
-        assertEquals(listOf("Choose ${FileNames.HONOR_FOLDER}"), leftToDo(LeftByHand(), honor, AnswerUi()).map { it.title })
-        assertEquals(emptyList<Any>(), leftToDo(LeftByHand(), honor.copy(inHonorFolder = true), AnswerUi()))
+        assertEquals(listOf("Choose ${FileNames.HONOR_FOLDER}"), leftToDo(LeftByHand(), honor, AnswerUi(), com.jemcik.jemrec.XmlWords.english).map { it.title })
+        assertEquals(emptyList<Any>(), leftToDo(LeftByHand(), honor.copy(inHonorFolder = true), AnswerUi(), com.jemcik.jemrec.XmlWords.english))
     }
 
     /** What of other people the file will hold, before it is made. */
     @Test fun theExportSaysWhoseNumbersItHolds() {
         val rules = Fixtures.ready().copy(ruleContacts = CallRules.Contacts.ONLY, ruleChosen = Fixtures.chosen("Ann", "Bob"))
-        assertTrue("with the phone numbers of the people chosen" in exportSummary(rules))
+        assertTrue("with the phone numbers of the people chosen" in exportSummary(rules, com.jemcik.jemrec.XmlWords.english))
         val unread = rules.copy(canReadContacts = false)
-        assertTrue("without anyone you chose" in exportSummary(unread))
+        assertTrue("without anyone you chose" in exportSummary(unread, com.jemcik.jemrec.XmlWords.english))
         val nobody = rules.copy(ruleChosen = emptyList())
-        assertTrue("nobody is chosen" in exportSummary(nobody))
+        assertTrue("nobody is chosen" in exportSummary(nobody, com.jemcik.jemrec.XmlWords.english))
         // The rules by nobody: whoever was chosen before stays on the list,
         // and with the contacts not allowed, there is nobody to leave out.
         val byNobody = listOf(CallRules.Contacts.ALL, CallRules.Contacts.NONE).flatMap { listOf(rules.copy(ruleContacts = it), unread.copy(ruleContacts = it)) }
-        for (state in byNobody) assertTrue("is not set to chosen people" in exportSummary(state))
+        for (state in byNobody) assertTrue("is not set to chosen people" in exportSummary(state, com.jemcik.jemrec.XmlWords.english))
 
         // Each in the three lines a row has (ScreenTest.snap holds only what a picture shows to them).
         val states = listOf(rules, unread, nobody) + byNobody
@@ -378,7 +391,7 @@ class SettingsFileScreenTest : ScreenTest() {
             shown.value = state
             compose.waitForIdle()
             val lines = summaryLines()
-            assertTrue("not shown: ${exportSummary(state)}", lines.any { it.first == exportSummary(state) })
+            assertTrue("not shown: ${exportSummary(state, com.jemcik.jemrec.XmlWords.english)}", lines.any { it.first == exportSummary(state, com.jemcik.jemrec.XmlWords.english) })
             assertEquals(emptyList<Any>(), lines.filter { it.second > 3 })
         }
     }

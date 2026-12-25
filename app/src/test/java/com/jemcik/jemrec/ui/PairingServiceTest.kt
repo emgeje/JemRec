@@ -43,6 +43,8 @@ import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * The pairing notification's service stopped by Android at its cap
  * (onTimeout) while a pairing runs: the card says what was cut short there,
@@ -199,7 +201,7 @@ class PairingServiceTest {
             assertSame("one pairing", first, controller.get().run)
             assertFalse(shadowOf(controller.get()).isStoppedBySelf)
         }
-        assertEquals(listOf("front: ${PairingService.PAIRING}", "front: $says", "front: $says"), told)
+        assertEquals(listOf("front: ${en.get(PairingService.PAIRING)}", "front: $says", "front: $says"), told)
         controller.destroy()
         runBlocking { withTimeout(5_000) { first!!.join() } }
     }
@@ -210,7 +212,7 @@ class PairingServiceTest {
         val failures = mapOf(
             "No pairing dialog found. Open it in Settings and tap Enter code again. [field]" to steps(port = null),
             "Pairing failed. Reopen the dialog for a fresh code and try again. [field]" to steps(pairs = false),
-            timedOut(PairingService.Stage.CONNECTING) to steps(connects = false),
+            timedOut(PairingService.Stage.CONNECTING, en) to steps(connects = false),
             "Paired, but the recorder did not start. Reopen JemRec - it will finish on its own." to steps(finishes = false),
         )
         for ((said, steps) in failures) {
@@ -218,7 +220,7 @@ class PairingServiceTest {
             PairingService.steps = steps
             val controller = Robolectric.buildService(PairingService::class.java, typed("123456")).create().startCommand(0, 1)
             runBlocking { withTimeout(5_000) { controller.get().run!!.join() } }
-            assertEquals(listOf("front: ${PairingService.PAIRING}", "leave: $said"), told)
+            assertEquals(listOf("front: ${en.get(PairingService.PAIRING)}", "leave: $said"), told)
             assertEquals(said, described(card()!!))
             controller.destroy()
         }
@@ -233,15 +235,15 @@ class PairingServiceTest {
         }
 
     @Test fun cutShortPairingItSaysPairingDidNotFinish() {
-        assertEquals(timedOut(PairingService.Stage.PAIRING) to true, cappedAt("pair"))
+        assertEquals(timedOut(PairingService.Stage.PAIRING, en) to true, cappedAt("pair"))
     }
 
     @Test fun cutShortConnectingItSaysItCouldNotConnect() {
-        assertEquals(timedOut(PairingService.Stage.CONNECTING) to false, cappedAt("connect"))
+        assertEquals(timedOut(PairingService.Stage.CONNECTING, en) to false, cappedAt("connect"))
     }
 
     @Test fun cutShortInSetupsLastStepItSaysSetupDidNotFinish() {
-        assertEquals(timedOut(PairingService.Stage.FINISHING) to false, cappedAt("finish"))
+        assertEquals(timedOut(PairingService.Stage.FINISHING, en) to false, cappedAt("finish"))
     }
 
     /** A connect that never ends - waiting on another caller's, or passing
@@ -388,6 +390,6 @@ class PairingServiceTest {
 
         fun described(n: Notification) = words(n) + if (takesACode(n)) " [field]" else ""
 
-        const val WRONG = "${PairingService.NOT_SIX_DIGITS} [field]"
+        val WRONG = "${en.get(PairingService.NOT_SIX_DIGITS)} [field]"
     }
 }

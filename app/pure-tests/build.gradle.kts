@@ -26,6 +26,7 @@ plugins {
 }
 
 val pure = listOf(
+    "Dates",
     "Formats",
     "answering/FileSound",
     "audio/AudioStream",
@@ -52,6 +53,7 @@ val pure = listOf(
 )
 
 val pureTests = listOf(
+    "DatesTest",
     "FormatsTest",
     "answering/FileSoundTest",
     "audio/AudioStreamTest",

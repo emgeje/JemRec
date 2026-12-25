@@ -213,10 +213,10 @@ class OffReminderTest {
      *  Wi-Fi only where all debugging went off and no port is open - with the
      *  other choices the recorder is up, and On is instant anywhere. */
     @Test fun itSaysWhatTurningOnNeeds() {
-        assertEquals("Calls are not being recorded.", OffReminder.words(answeringMachine = false, needsWifi = false))
+        assertEquals("Calls are not being recorded.", OffReminder.words(answeringMachine = false, needsWifi = false, words = com.jemcik.jemrec.XmlWords.english))
         assertEquals(
             "Calls are not being recorded. The answering machine is off too. Turning JemRec on needs Wi-Fi.",
-            OffReminder.words(answeringMachine = true, needsWifi = true),
+            OffReminder.words(answeringMachine = true, needsWifi = true, words = com.jemcik.jemrec.XmlWords.english),
         )
         AnsweringMachine.setEnabled(context, true)
         RecorderSwitch.set(context, false)

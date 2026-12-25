@@ -10,8 +10,10 @@ import android.telecom.TelecomManager
 import android.util.Log
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.recordings.DaemonFile
 import com.jemcik.jemrec.recordings.RecordingSaver
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.delay
 
 /**
@@ -49,14 +51,15 @@ internal object MissedCallNotice {
      *  was not recorded" up, unread (MainViewModel). */
     const val LINK = "missed-call"
 
-    const val TEXT = "Hung up during the greeting. No message."
+    val TEXT = R.string.missed_hung_up_text
 
     /** Who called, as the phone knows them - the contact's name, else the
      *  log's, else the number; none for a withheld number or a call the log
      *  does not have - and when the log dates the call. */
     internal data class Who(val label: String?, val number: String?, val at: Long)
 
-    internal fun title(who: Who) = who.label?.let { "Missed call from $it" } ?: "Missed call"
+    internal fun title(who: Who, words: Words) =
+        who.label?.let { words.get(R.string.missed_call_from, it) } ?: words.get(R.string.missed_call)
 
     internal fun idFor(recfile: String) = ID_BASE + (recfile.hashCode() and 0xffff)
 
@@ -130,6 +133,7 @@ internal object MissedCallNotice {
 
     internal fun show(context: Context, recfile: String, who: Who) {
         AfterCall.ensureChannels(context)
+        val words = context.words
         val calls = PendingIntent.getActivity(
             context, REQUEST_CALLS, DeepLink.intent(context, DeepLink.Kind.CALLS, LINK).setIdentifier(LINK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -137,8 +141,8 @@ internal object MissedCallNotice {
         val builder = Notification.Builder(context, AfterCall.MISSED_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notify_missed_call)
             .setCategory(Notification.CATEGORY_MISSED_CALL)
-            .setContentTitle(title(who))
-            .setContentText(TEXT)
+            .setContentTitle(title(who, words))
+            .setContentText(words.get(TEXT))
             .setWhen(who.at)
             .setShowWhen(true)
             .setContentIntent(calls)
@@ -149,11 +153,11 @@ internal object MissedCallNotice {
                 Notification.Builder(context, AfterCall.MISSED_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_notify_missed_call)
                     .setCategory(Notification.CATEGORY_MISSED_CALL)
-                    .setContentTitle("Missed call")
+                    .setContentTitle(words.get(R.string.missed_call))
                     .build(),
             )
         val back = callBack(context, who.number)
-        back?.let { builder.addAction(Notification.Action.Builder(AfterCall.actionIcon(R.drawable.ic_notify_call), "Call back", it).build()) }
+        back?.let { builder.addAction(Notification.Action.Builder(AfterCall.actionIcon(R.drawable.ic_notify_call), words.get(R.string.missed_call_back), it).build()) }
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.notify(idFor(recfile), builder.build())
         // Whole, as the emulator checks wait for it (LogLinesTest).

@@ -48,6 +48,16 @@ class BatteryHealthTest {
         assertFalse(BatteryHealth.notice(app, true))
     }
 
+    /** Put away, then the app's language changed: it stays away. Its words
+     *  are kept in English (KEY_DISMISSED); in the app's language they
+     *  differed, and it came back. */
+    @Test fun putAwayStaysAwayInAnotherLanguage() {
+        BatteryHealth.dismiss(app)
+        RuntimeEnvironment.setQualifiers("hu")
+        assertEquals("Az akkumulátorhasználat korlátozott", app.getString(BatteryHealth.TITLE))
+        assertFalse(BatteryHealth.notice(app, true))
+    }
+
     /** In Ask first a call may go unasked, and so unrecorded: the notice
      *  stays, though it was put away in Automatic. */
     @Test fun inAskFirstItCannotBePutAway() {
@@ -68,7 +78,7 @@ class BatteryHealthTest {
     }
 
     private fun told() = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
-        .allNotifications.count { it.extras.getString("android.title") == BatteryHealth.TITLE }
+        .allNotifications.count { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(BatteryHealth.TITLE) }
 
     private fun setUpAndOn() {
         com.jemcik.jemrec.setup.Setup.markComplete(app)
@@ -87,7 +97,7 @@ class BatteryHealthTest {
         shadowOf(app.getSystemService(ActivityManager::class.java)).setBackgroundRestricted(true)
         BatteryHealth.tellIfRestricted(app)
         val posted = shadowOf(app.getSystemService(android.app.NotificationManager::class.java)).allNotifications
-            .single { it.extras.getString("android.title") == BatteryHealth.TITLE }
+            .single { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(BatteryHealth.TITLE) }
         val intent = shadowOf(posted.actions.single().actionIntent).savedIntent
         assertEquals(app.packageName, intent.component?.packageName)
         assertEquals("BATTERY_SETTINGS", intent.getStringExtra("link"))
@@ -146,7 +156,7 @@ class BatteryHealthTest {
      *  share: "some" said for tracking off passed (review, 2026-11-18). */
     @Test fun itsWordsFollowTheModeAndTracking() {
         val cost = { askFirst: Boolean, trackingOff: Boolean ->
-            BatteryHealth.words(askFirst, trackingOff).substringAfter("missing calls meanwhile, and ").substringBefore(".")
+            BatteryHealth.words(askFirst, trackingOff, com.jemcik.jemrec.XmlWords.english).substringAfter("missing calls meanwhile, and ").substringBefore(".")
         }
         assertEquals("no call can be asked about, so none is recorded", cost(true, true))
         assertEquals("calls it cannot ask about are not recorded", cost(true, false))
@@ -154,11 +164,11 @@ class BatteryHealthTest {
         assertEquals("some calls are saved only when you open it", cost(false, false))
         // No call recorded: none missed, none saved late.
         for (askFirst in listOf(true, false)) for (off in listOf(true, false)) {
-            val none = BatteryHealth.words(askFirst, off, recordsCalls = false)
+            val none = BatteryHealth.words(askFirst, off, com.jemcik.jemrec.XmlWords.english, recordsCalls = false)
             assertTrue(none, "may stay stopped until you open JemRec. Allow its background use" in none)
         }
         for (askFirst in listOf(true, false)) for (off in listOf(true, false)) {
-            assertTrue(BatteryHealth.words(askFirst, off).contains("may stay stopped until you open JemRec"))
+            assertTrue(BatteryHealth.words(askFirst, off, com.jemcik.jemrec.XmlWords.english).contains("may stay stopped until you open JemRec"))
         }
     }
 
@@ -227,7 +237,7 @@ class BatteryHealthTest {
     }
 
     private fun aBuilt() = com.jemcik.jemrec.calls.AfterCall.problem(
-        app, BatteryHealth.TITLE, "built before the lock",
+        app, com.jemcik.jemrec.XmlWords.english.get(BatteryHealth.TITLE), "built before the lock",
         android.app.PendingIntent.getActivity(app, 0, android.content.Intent(), android.app.PendingIntent.FLAG_IMMUTABLE),
     ).build()
 
@@ -237,7 +247,7 @@ class BatteryHealthTest {
      *  changed, it posts. */
     @Test fun aTellingPastItsLookReadsItsPreferencesAgain() {
         setUpAndOn()
-        val words = BatteryHealth.words(askFirst = false, trackingOff = false)
+        val words = BatteryHealth.words(askFirst = false, trackingOff = false, com.jemcik.jemrec.XmlWords.english)
         com.jemcik.jemrec.recorder.RecorderSwitch.set(app, false)
         BatteryHealth.postOnce(app, aBuilt(), words)
         assertEquals("switched off since", 0, told())
@@ -258,7 +268,7 @@ class BatteryHealthTest {
         BatteryHealth.tellIfRestricted(app)
         assertEquals(1, told())
         BatteryHealth.dismiss(app)
-        BatteryHealth.repost(app, aBuilt(), BatteryHealth.words(askFirst = false, trackingOff = false))
+        BatteryHealth.repost(app, aBuilt(), BatteryHealth.words(askFirst = false, trackingOff = false, com.jemcik.jemrec.XmlWords.english))
         assertEquals("put away, left away", 0, told())
     }
 
@@ -267,7 +277,7 @@ class BatteryHealthTest {
      *  put it away. */
     @Test fun aTellingIsPostedOnce() {
         setUpAndOn()
-        val words = BatteryHealth.words(askFirst = false, trackingOff = false)
+        val words = BatteryHealth.words(askFirst = false, trackingOff = false, com.jemcik.jemrec.XmlWords.english)
         val notifications = app.getSystemService(android.app.NotificationManager::class.java)
         BatteryHealth.postOnce(app, aBuilt(), words)
         assertEquals(1, told())
@@ -291,9 +301,9 @@ class BatteryHealthTest {
         assertEquals(1, told())
         notifications.cancelAll()
         RecordingMode.set(app, RecordingMode.ON_DEMAND)
-        BatteryHealth.repost(app, aBuilt(), BatteryHealth.words(askFirst = false, trackingOff = false))
+        BatteryHealth.repost(app, aBuilt(), BatteryHealth.words(askFirst = false, trackingOff = false, com.jemcik.jemrec.XmlWords.english))
         assertEquals("other words", 0, told())
-        BatteryHealth.repost(app, aBuilt(), BatteryHealth.words(askFirst = true, trackingOff = false))
+        BatteryHealth.repost(app, aBuilt(), BatteryHealth.words(askFirst = true, trackingOff = false, com.jemcik.jemrec.XmlWords.english))
         assertEquals("its words now", 1, told())
     }
 

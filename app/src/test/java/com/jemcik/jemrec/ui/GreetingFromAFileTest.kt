@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.ui
 
 import android.net.Uri
+import com.jemcik.jemrec.get
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.answering.GreetingFile
@@ -28,6 +29,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import java.util.concurrent.CopyOnWriteArrayList
+
+private val en = com.jemcik.jemrec.XmlWords.english
 
 /**
  * An audio file picked as the greeting (AnswerController.useFile): saved and
@@ -107,7 +110,7 @@ class GreetingFromAFileTest {
             val screen = AnswerController(context, scope, { said += it }, readFile = { read })
             screen.useFile(picked)
             eventually("read: $read") { !screen.state.value.readingFile }
-            assertEquals(words, screen.state.value.greetingProblem)
+            assertEquals(words, screen.state.value.greetingProblem?.let { en.get(it) })
             assertArrayEquals("$read", OLD, Greeting.file(context).readBytes())
         }
         assertFalse("nothing sent", recorder.heard.any { it.key == "GP" })
@@ -117,7 +120,7 @@ class GreetingFromAFileTest {
     @Test fun withNoRecorderItIsSavedAndToldOf() {
         recorder.close()
         val told = CopyOnWriteArrayList<String>()
-        val screen = AnswerController(context, scope, { said += it }, tell = { told += it }, readFile = { read.await() })
+        val screen = AnswerController(context, scope, { said += it }, tell = { it, _ -> told += it }, readFile = { read.await() })
         screen.useFile(picked)
         read.complete(made(Greeting.Take.Usable(NEW, 4.0)))
         eventually("read") { !screen.state.value.readingFile }
@@ -200,7 +203,7 @@ class GreetingFromAFileTest {
         eventually("read") { Greeting.making.value == null }
         val next = screen()
         next.readTakeEnding()
-        assertEquals("This phone cannot play that file. Try an MP3 or WAV.", next.state.value.greetingProblem)
+        assertEquals("This phone cannot play that file. Try an MP3 or WAV.", next.state.value.greetingProblem?.let { en.get(it) })
     }
 
     /** And one that can be used is the greeting, its screen gone or not. */
@@ -226,7 +229,7 @@ class GreetingFromAFileTest {
         other.startTake()
         assertFalse(other.state.value.takeListening)
         other.useFile(picked)
-        assertEquals("Another greeting was being made. Choose the file again.", other.state.value.greetingProblem)
+        assertEquals("Another greeting was being made. Choose the file again.", other.state.value.greetingProblem?.let { en.get(it) })
         assertFalse(other.state.value.readingFile)
         other.deleteGreeting()
         assertTrue(Greeting.present(context))
@@ -242,7 +245,7 @@ class GreetingFromAFileTest {
         Greeting.hold(take)
         val screen = screen()
         screen.useFile(picked)
-        assertEquals("Another greeting was being made. Choose the file again.", screen.state.value.greetingProblem)
+        assertEquals("Another greeting was being made. Choose the file again.", screen.state.value.greetingProblem?.let { en.get(it) })
         assertNull(Greeting.making.value)
         // Stopped, and still being made a greeting of.
         Greeting.make(take)

@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookFonts
@@ -397,7 +399,7 @@ private fun LookSwitch(checked: Boolean, enabled: Boolean) {
             ) {
                 if (checked) Led(c.keyLed, size = 6.dp)
                 Text(
-                    if (checked) "ON" else "OFF",
+                    stringResource(if (checked) R.string.switch_on else R.string.switch_off),
                     fontFamily = LookFonts.engraved,
                     fontSize = 13.sp,
                     color = if (checked) c.keyOnInk else c.keyOffInk,
@@ -423,7 +425,7 @@ private fun LookSwitch(checked: Boolean, enabled: Boolean) {
             ) {
                 Led(if (checked) c.ledOn else c.ledOff, size = 7.dp, glow = checked)
                 Text(
-                    if (checked) "ON" else "OFF",
+                    stringResource(if (checked) R.string.switch_on else R.string.switch_off),
                     fontFamily = LookFonts.mono,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -436,8 +438,23 @@ private fun LookSwitch(checked: Boolean, enabled: Boolean) {
     }
 }
 
-/** The mark, for the tests to find: it is silent to a screen reader. */
-internal fun markTag(mark: HeaderMark) = "mark-${mark.label}-${if (mark.lit) "lit" else "dark"}"
+/** The mark, for the tests to find: it is silent to a screen reader. In
+ *  the English label's letters whatever the language, so a tag stays one
+ *  name: "mark-ASK-lit", "mark-DEL 90D-lit". */
+internal fun markTag(mark: HeaderMark): String {
+    val key = when (mark.setting) {
+        Marked.MODE -> if (mark.label == R.string.mark_automatic) "AUTO" else "ASK"
+        Marked.ANSWERING -> "ANS"
+        Marked.MESSENGERS -> "MSG"
+        Marked.AUTO_DELETE -> when {
+            mark.days <= 0 -> "DEL"
+            mark.days == 180 -> "DEL 6M"
+            mark.days == 365 -> "DEL 1Y"
+            else -> "DEL ${mark.days}D"
+        }
+    }
+    return "mark-$key-${if (mark.lit) "lit" else "dark"}"
+}
 
 /**
  * The header's mark for a row's setting, where its icon would be, so
@@ -666,10 +683,10 @@ internal fun <T> ChoiceDialog(
             }
         },
         confirmButton = action ?: {
-            TextButton(onClick = onDismiss) { Text(if (closeOnChoose) "Cancel" else "Done") }
+            TextButton(onClick = onDismiss) { Text(stringResource(if (closeOnChoose) R.string.action_cancel else R.string.action_done)) }
         },
         dismissButton = if (action != null) {
-            { TextButton(onClick = onDismiss) { Text(if (closeOnChoose) "Cancel" else "Done") } }
+            { TextButton(onClick = onDismiss) { Text(stringResource(if (closeOnChoose) R.string.action_cancel else R.string.action_done)) } }
         } else {
             null
         },

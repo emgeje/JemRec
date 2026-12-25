@@ -8,6 +8,8 @@ import org.junit.Test
 import java.util.Locale
 import java.util.TimeZone
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /** The answering machine's row in Settings, and why its switch may be off. */
 class AnswerSummaryTest {
 
@@ -15,19 +17,19 @@ class AnswerSummaryTest {
     private val failed = passed.copy(inCallMusic = false)
 
     @Test fun theRowSaysWhatItDoes() {
-        assertEquals("Off", answerSummary(AnswerUi()))
+        assertEquals("Off", answerSummary(AnswerUi(), en))
         assertEquals(
             "After 20 seconds - not tested on this phone yet",
-            answerSummary(AnswerUi(enabled = true, stageOne = passed)),
+            answerSummary(AnswerUi(enabled = true, stageOne = passed), en),
         )
         assertEquals(
             "After 10 seconds",
-            answerSummary(AnswerUi(enabled = true, delay = 10, results = mapOf("2G" to AnswerDiagnostics.Verdict.LIKELY))),
+            answerSummary(AnswerUi(enabled = true, delay = 10, results = mapOf("2G" to AnswerDiagnostics.Verdict.LIKELY)), en),
         )
-        assertEquals("Not available on this phone", answerSummary(AnswerUi(stageOne = failed)))
-        assertEquals("Paused after an emergency call", answerSummary(AnswerUi(enabled = true, pausedUntil = 1L)))
+        assertEquals("Not available on this phone", answerSummary(AnswerUi(stageOne = failed), en))
+        assertEquals("Paused after an emergency call", answerSummary(AnswerUi(enabled = true, pausedUntil = 1L), en))
         // Off, it is just off.
-        assertEquals("Off", answerSummary(AnswerUi(pausedUntil = 1L)))
+        assertEquals("Off", answerSummary(AnswerUi(pausedUntil = 1L), en))
     }
 
     private val told = UiState(canReadCallLog = true, canReadContacts = true)
@@ -35,7 +37,7 @@ class AnswerSummaryTest {
 
     /** The row says what happens to a stranger now, not only what was chosen. */
     @Test fun theStrangersRowSaysWhatHappensToThem() {
-        fun said(a: AnswerUi, state: UiState) = strangersSummary(a, state).let { it.text to it.problem }
+        fun said(a: AnswerUi, state: UiState) = strangersSummary(a, state, en).let { it.text to it.problem }
         assertEquals("The same delay" to false, said(AnswerUi(), told))
         assertEquals("The same delay" to false, said(AnswerUi(), UiState()))
         assertEquals("At once" to false, said(atOnce, told))
@@ -55,18 +57,18 @@ class AnswerSummaryTest {
 
     /** And the summaries say "at once" only where it is so. */
     @Test fun strangersAtOnceIsSaidOnlyWhereItIsSo() {
-        assertEquals("After 20 seconds, callers you don't know at once", answerSummary(atOnce, strangersAtOnce(atOnce, told)))
+        assertEquals("After 20 seconds, callers you don't know at once", answerSummary(atOnce, en, strangersAtOnce(atOnce, told)))
         assertEquals(
             "After 20 seconds, callers you don't know at once - not tested on this phone yet",
-            answerSummary(atOnce.copy(results = emptyMap()), strangersAtOnce = true),
+            answerSummary(atOnce.copy(results = emptyMap()), en, strangersAtOnce = true),
         )
-        assertEquals("Off", answerSummary(atOnce.copy(enabled = false), strangersAtOnce = true))
+        assertEquals("Off", answerSummary(atOnce.copy(enabled = false), en, strangersAtOnce = true))
         for (state in listOf(
             UiState(), told.copy(canReadCallLog = false), told.copy(canReadContacts = false), told.copy(ruleOtherNumbers = false),
         )) {
-            assertEquals("After 20 seconds", answerSummary(atOnce, strangersAtOnce(atOnce, state)))
+            assertEquals("After 20 seconds", answerSummary(atOnce, en, strangersAtOnce(atOnce, state)))
         }
-        assertEquals("After 20 seconds", answerSummary(atOnce, strangersAtOnce(atOnce.copy(strangersAtOnce = false), told)))
+        assertEquals("After 20 seconds", answerSummary(atOnce, en, strangersAtOnce(atOnce.copy(strangersAtOnce = false), told)))
     }
 
     /** Cleared by an update, it says so - not "not tested" - until a test is
@@ -74,27 +76,28 @@ class AnswerSummaryTest {
     @Test fun testsAnUpdateClearedAreSaidSo() {
         assertEquals(
             "After 20 seconds - test again after the update",
-            answerSummary(AnswerUi(enabled = true, cleared = AnswerDiagnostics.Cleared.ROUTES)),
+            answerSummary(AnswerUi(enabled = true, cleared = AnswerDiagnostics.Cleared.ROUTES), en),
         )
         assertEquals(
             "After 20 seconds - test again after the update",
             answerSummary(
                 AnswerUi(enabled = true, results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS), cleared = AnswerDiagnostics.Cleared.VOLTE),
+                en,
             ),
         )
-        assertEquals("Not tested on this phone yet", testedSummary(AnswerUi()))
-        assertEquals("Works on 2G", testedSummary(AnswerUi(results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS))))
+        assertEquals("Not tested on this phone yet", testedSummary(AnswerUi(), en))
+        assertEquals("Works on 2G", testedSummary(AnswerUi(results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS)), en))
         assertEquals(
             "Works on 2G. Your VoLTE test was cleared by an update: test it again",
-            testedSummary(AnswerUi(results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS), cleared = AnswerDiagnostics.Cleared.VOLTE)),
+            testedSummary(AnswerUi(results = mapOf("2G" to AnswerDiagnostics.Verdict.WORKS), cleared = AnswerDiagnostics.Cleared.VOLTE), en),
         )
         assertEquals(
             "Your VoLTE test was cleared by an update: test it again",
-            testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.VOLTE)),
+            testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.VOLTE), en),
         )
         assertEquals(
             "Your tests were cleared by an update: test again",
-            testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.ROUTES)),
+            testedSummary(AnswerUi(cleared = AnswerDiagnostics.Cleared.ROUTES), en),
         )
     }
 
@@ -112,11 +115,11 @@ class AnswerSummaryTest {
     }
 
     @Test fun theSwitchWaitsForTheChecksTrackingAndAGreeting() {
-        assertEquals("Run the checks below first", AnswerUi().blocked)
-        assertEquals("This phone failed the checks below", AnswerUi(stageOne = failed).blocked)
-        assertEquals("Needs exact call tracking, in Settings", AnswerUi(stageOne = passed, callTracking = false).blocked)
-        assertEquals("Add a greeting first", AnswerUi(stageOne = passed).blocked)
-        assertNull(AnswerUi(stageOne = passed, greetingSeconds = 6.0).blocked)
+        assertEquals("Run the checks below first", AnswerUi().blocked?.let { en.get(it) })
+        assertEquals("This phone failed the checks below", AnswerUi(stageOne = failed).blocked?.let { en.get(it) })
+        assertEquals("Needs exact call tracking, in Settings", AnswerUi(stageOne = passed, callTracking = false).blocked?.let { en.get(it) })
+        assertEquals("Add a greeting first", AnswerUi(stageOne = passed).blocked?.let { en.get(it) })
+        assertNull(AnswerUi(stageOne = passed, greetingSeconds = 6.0).blocked?.let { en.get(it) })
     }
 
     @Test fun theCarriersTimerIsReadOnlyWhenOn() {
@@ -142,7 +145,7 @@ class AnswerSummaryTest {
                 Locale.setDefault(Locale.forLanguageTag(language))
                 // 3 November 2026, 14:30 UTC.
                 assertEquals(language, "14:30", timeOfDay(1_793_716_200_000L))
-                assertEquals(language, "3 Nov at 14:30", pauseEnd(1_793_716_200_000L))
+                assertEquals(language, "3 Nov at 14:30", pauseEnd(1_793_716_200_000L, en))
                 // The greeting's take, counting.
                 assertEquals(language, "12 s", takeSeconds(12_400L))
             }

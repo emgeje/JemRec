@@ -66,8 +66,8 @@ class LastCallReportTest {
                 val allowed = callLog && people
                 val said = LastCallReport.whoseCalls(automatic = true, phoneCalls = true, contacts, others, { n }, allowed)
                 val case = "$contacts, others $others, $n chosen, call log $callLog, contacts $people"
-                assertEquals("$case: $said", rulesSummary(state).text == "Every call", said.startsWith("every call"))
-                assertEquals("$case: $said", rulesSummary(state).nothing, said == "no call")
+                assertEquals("$case: $said", rulesSummary(state, com.jemcik.jemrec.XmlWords.english).text == "Every call", said.startsWith("every call"))
+                assertEquals("$case: $said", rulesSummary(state, com.jemcik.jemrec.XmlWords.english).nothing, said == "no call")
                 assertEquals(case, "asks about each", LastCallReport.whoseCalls(false, true, contacts, others, { n }, allowed))
                 assertEquals(case, "not used for recording", LastCallReport.whoseCalls(true, false, contacts, others, { n }, allowed))
             }

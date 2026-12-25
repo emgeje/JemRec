@@ -12,11 +12,13 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.jemcik.jemrec.DeepLink
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.capture.AfterCallReceiver
 import com.jemcik.jemrec.capture.AudioCheck
 import com.jemcik.jemrec.minutesSeconds
@@ -35,6 +37,7 @@ import com.jemcik.jemrec.recordings.StoppedEarly
 import com.jemcik.jemrec.recordings.Trash
 import com.jemcik.jemrec.recordings.WaveformCache
 import com.jemcik.jemrec.recordings.Waveforms
+import com.jemcik.jemrec.words
 import kotlin.math.abs
 
 /**
@@ -468,10 +471,10 @@ internal object AfterCall {
         // Matched by its start, which no zone moves, and a joined part by
         // its call's (review round 14), as the list matches it.
         val probe = Recording(
-            saved.name, saved.uri, "", incoming, "", "",
+            saved.name, saved.uri, 0L, incoming, "", "",
             startUtc = saved.startMillis, callAt = saved.callAt.takeIf { it >= 0 },
         )
-        return RecordingMarks.withCallers(context, listOf(probe)).firstOrNull()?.caller
+        return RecordingMarks.withCallers(context, listOf(probe)).firstOrNull()?.let { Recordings.headline(it, context.words) }
     }
 
     /** Posts it, unless the user has the everyday one switched off. Whether
@@ -508,9 +511,10 @@ internal object AfterCall {
         }
         ensureChannels(context)
 
-        val who = who(call)
+        val words = context.words
+        val who = who(call, words)
         val length = length(call.seconds)
-        val inParts = if (call.parts.size > 1) " in ${call.parts.size} parts" else ""
+        val parts = call.parts.size
         val channel = channelFor(call)
         val builder = Notification.Builder(context, channel)
             .setSmallIcon(if (problem) R.drawable.ic_notify_warning else R.drawable.ic_notify_mic)
@@ -531,9 +535,9 @@ internal object AfterCall {
                     .setSmallIcon(R.drawable.ic_notify_mic)
                     .setContentTitle(
                         when {
-                            problem -> "A call recording needs a look"
-                            call.message -> "New message"
-                            else -> "Call recorded"
+                            problem -> words.get(R.string.after_public_problem)
+                            call.message -> words.get(R.string.after_new_message)
+                            else -> words.get(R.string.after_public_recorded)
                         },
                     )
                     .build(),
@@ -548,24 +552,22 @@ internal object AfterCall {
         when {
             call.message -> {
                 // Kept until dismissed: a message is not stale after half a day.
-                val text = call.missedMs?.let {
-                    "$length message, cut short: the recording stopped about ${StoppedEarly.seconds(it)} s " +
-                        "before the caller hung up"
-                } ?: "$length message"
-                builder.setContentTitle(call.caller?.let { "Message from $it" } ?: "New message")
+                val text = call.missedMs?.let { words.get(R.string.after_message_cut, length, StoppedEarly.seconds(it)) }
+                    ?: words.get(R.string.after_message, length)
+                builder.setContentTitle(call.caller?.let { words.get(R.string.after_message_from, it) } ?: words.get(R.string.after_new_message))
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
-                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
-                    .addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
-                    .addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
+                    .addAction(action(words.get(R.string.row_play), R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                    .addAction(action(words.get(R.string.row_share), R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
+                    .addAction(action(words.get(R.string.action_delete), R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
             // The early end first: what went wrong, and the one to act on -
             // a short remnant's silence is no sign of a muted phone.
             early(call) -> {
-                val text = "$who, $length recorded$inParts. It stopped about " +
-                    "${StoppedEarly.seconds(call.missedMs!!)} s before the call ended: the recorder was ended, or the " +
-                    "call's sound could not be taken." + if (silent(call)) " No sound came through in what was recorded." else ""
-                builder.setContentTitle("Recording stopped early")
+                val lead = if (parts > 1) words.plural(R.plurals.after_recorded_in_parts, parts, who, length, parts) else words.get(R.string.after_recorded_lead, who, length)
+                val text = lead + " " + words.get(R.string.after_early_why, StoppedEarly.seconds(call.missedMs!!)) +
+                    if (silent(call)) " " + words.get(R.string.after_early_silent) else ""
+                builder.setContentTitle(words.get(R.string.after_early_title))
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
                     // The early notice its save posted made the sound: this
@@ -575,9 +577,9 @@ internal object AfterCall {
                     // review round 1, #6; "Update a notification",
                     // developer.android.com).
                     .silenced(EARLY_GROUP)
-                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
-                if (call.parts.isEmpty()) builder.addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
-                builder.addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
+                    .addAction(action(words.get(R.string.row_play), R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                if (call.parts.isEmpty()) builder.addAction(action(words.get(R.string.row_share), R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
+                builder.addAction(action(words.get(R.string.action_delete), R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
             problem -> {
                 // What brought the sound back on some phones (#145; BCR #214
@@ -592,33 +594,37 @@ internal object AfterCall {
                 // Settings line either (VoipApps.App.note): each names
                 // another failure - not recorded, or one side - not silence.
                 val phoneCall = FileNames.parse(call.name)?.app == null
-                val mono = if (MonoCallsSetting.of(context) || !phoneCall) "" else "; there, Phone calls in mono (Settings, Troubleshooting) may bring it back"
-                val why = if (phoneCall) " This happens on calls over Wi-Fi calling, and on some phones always$mono." else ""
-                val text = "$who, $length$inParts. No sound came through.$why Run the self-test to check this phone."
+                val why = when {
+                    !phoneCall -> ""
+                    MonoCallsSetting.of(context) -> " " + words.get(R.string.after_silent_why)
+                    else -> " " + words.get(R.string.after_silent_why_mono)
+                }
+                val lead = if (parts > 1) words.plural(R.plurals.after_silent_in_parts, parts, who, length, parts) else words.get(R.string.after_silent_lead, who, length)
+                val text = lead + " " + words.get(R.string.after_silent_none) + why + " " + words.get(R.string.after_silent_self_test)
                 // One title, the last call or an earlier one: who is in the
                 // text and the call's time beside it (setWhen), and a "Last
                 // call" would go stale under a newer call's notice.
-                builder.setContentTitle("Call recorded, but silent")
+                builder.setContentTitle(words.get(R.string.after_silent_title))
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(text))
-                    .addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
-                    .addAction(action("Self-test", R.drawable.ic_notify_build, open(context, DeepLink.Kind.SELF_TEST, null, request = 3)))
-                    .addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
+                    .addAction(action(words.get(R.string.row_play), R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                    .addAction(action(words.get(R.string.self_test), R.drawable.ic_notify_build, open(context, DeepLink.Kind.SELF_TEST, null, request = 3)))
+                    .addAction(action(words.get(R.string.action_delete), R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
             else -> {
                 val gap = Math.round(call.between)
                 val text = when {
-                    call.parts.isEmpty() -> "Recorded, $length"
-                    gap > 0 -> "Recorded$inParts, $length; about $gap s between them not recorded"
-                    else -> "Recorded$inParts, $length"
+                    parts <= 1 -> words.get(R.string.after_recorded, length)
+                    gap > 0 -> words.plural(R.plurals.after_recorded_parts_gap, parts, parts, length, gap)
+                    else -> words.plural(R.plurals.after_recorded_parts, parts, parts, length)
                 }
                 builder.setContentTitle(who).setContentText(text)
                 // Whole when expanded: Android cuts the text to one line, and
                 // the parts' clause was past it (review round 2 of 1.4).
                 if (call.parts.isNotEmpty()) builder.setStyle(Notification.BigTextStyle().bigText(text))
-                builder.addAction(action("Play", R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
-                if (call.parts.isEmpty()) builder.addAction(action("Share", R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
-                builder.addAction(action("Delete", R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
+                builder.addAction(action(words.get(R.string.row_play), R.drawable.ic_notify_play, open(context, DeepLink.Kind.PLAY, call, request = 1)))
+                if (call.parts.isEmpty()) builder.addAction(action(words.get(R.string.row_share), R.drawable.ic_notify_share, open(context, DeepLink.Kind.SHARE, call, request = 2)))
+                builder.addAction(action(words.get(R.string.action_delete), R.drawable.ic_notify_delete, receiver(context, ACTION_DELETE, call), unlocked = true))
             }
         }
         post(context, builder.build(), idFor(call))
@@ -811,11 +817,11 @@ internal object AfterCall {
                 if (recordingsOf(call).all { where.answered(placeOf(it)) } && names.all { !where.trashed[it].isNullOrEmpty() }) {
                     Log.i(TAG, "aftercall: delete ${FileNames.forLog(call.name)}: in Recently deleted already")
                     if (!toldInTrash(context, call)) {
-                        note(context, "Already in Recently deleted.", call, inTrash = names.flatMap { where.trashed[it].orEmpty() })
+                        note(context, context.words.get(R.string.after_already_in_trash), call, inTrash = names.flatMap { where.trashed[it].orEmpty() })
                     }
                 } else {
                     Log.w(TAG, "aftercall: delete ${FileNames.forLog(call.name)}: not listed")
-                    note(context, "Could not delete the recording.", call)
+                    note(context, context.words.get(R.string.after_delete_failed), call)
                 }
                 return
             }
@@ -842,18 +848,14 @@ internal object AfterCall {
             val asked = results.count { it is DeleteResult.NeedsConsent }
             val failed = results.count { it is DeleteResult.Failed }
             val rest = listOfNotNull(
-                when (asked) {
-                    0 -> null
-                    1 -> "1 more needs Android's yes: delete it from JemRec's list."
-                    else -> "$asked more need Android's yes: delete them from JemRec's list."
-                },
-                "$failed could not be deleted.".takeIf { failed > 0 },
+                context.words.plural(R.plurals.after_more_need_yes, asked, asked).takeIf { asked > 0 },
+                context.words.plural(R.plurals.after_could_not_delete, failed, failed).takeIf { failed > 0 },
             ).joinToString(" ").ifEmpty { null }
             when {
                 // Nothing more moved: the Undo up stays, with why.
                 went.isEmpty() && before.isNotEmpty() -> moved(context, call, before, rest = rest)
-                went.isEmpty() && asks -> note(context, "Open JemRec to delete this recording.", call)
-                went.isEmpty() -> note(context, "Could not delete the recording.", call)
+                went.isEmpty() && asks -> note(context, context.words.get(R.string.after_delete_open), call)
+                went.isEmpty() -> note(context, context.words.get(R.string.after_delete_failed), call)
                 // A copy moved again - restored in the app since - is pinned
                 // anew.
                 else -> moved(context, call, before.filterNot { it.name in went } + pinned(context, went), rest = rest)
@@ -915,12 +917,13 @@ internal object AfterCall {
             // "Moved to Recently deleted" whole in the source: the emulator
             // check waits for it in the shade (ScreenWordsTest).
             val of = recordingsOf(call).size
-            val restorable = "where ${if (pinned.size == 1) "it" else "they"} can be restored for ${Trash.DAYS} days."
+            val words = context.words
+            val restorable = words.plural(if (pinned.size == 1) R.plurals.after_restorable_it else R.plurals.after_restorable_they, Trash.DAYS, Trash.DAYS)
             val text = when {
-                pinned.size < of -> "${pinned.size} of $of parts moved to Recently deleted, $restorable"
-                of == 1 -> "Moved to Recently deleted, $restorable"
-                of == 2 -> "Both parts moved to Recently deleted, $restorable"
-                else -> "All $of parts moved to Recently deleted, $restorable"
+                pinned.size < of -> words.plural(R.plurals.after_moved_some, of, pinned.size, of, restorable)
+                of == 1 -> words.get(R.string.after_moved_one, restorable)
+                of == 2 -> words.get(R.string.after_moved_both, restorable)
+                else -> words.plural(R.plurals.after_moved_all, of, of, restorable)
             } + rest?.let { " $it" }.orEmpty()
             val undo = receiver(context, ACTION_UNDO, call) {
                 putStringArrayListExtra(EXTRA_MOVED_NAMES, ArrayList(pinned.map { it.name }))
@@ -928,7 +931,7 @@ internal object AfterCall {
             }
             val notification = Notification.Builder(context, channelFor(call))
                 .setSmallIcon(R.drawable.ic_notify_delete)
-                .setContentTitle(who(call))
+                .setContentTitle(who(call, context.words))
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setWhen(call.startMillis)
@@ -946,7 +949,7 @@ internal object AfterCall {
                 .setTimeoutAfter(keptFor(call))
                 .setContentIntent(open(context, DeepLink.Kind.TRASH, call.name, request = 4))
                 .setAutoCancel(true)
-                .addAction(action("Undo", R.drawable.ic_notify_undo, undo))
+                .addAction(action(words.get(R.string.action_undo), R.drawable.ic_notify_undo, undo))
                 .build()
             post(context, notification, idFor(call))
             Log.i(TAG, "aftercall: ${FileNames.forLog(call.name)} moved to Recently deleted (${pinned.size}), Undo posted")
@@ -1007,7 +1010,7 @@ internal object AfterCall {
             val movedUp = toldInTrash(context, call, unread = true)
             when {
                 missing.any { (m, _) -> !where.answered(placeOf(call, m.name)) } ->
-                    note(context, "Could not reach the recording's folder to bring it back.", call)
+                    note(context, context.words.get(R.string.after_undo_unreached), call)
                 // By what is gone, not by what was moved: both parts gone is
                 // not "part of it" (review of the fixes). Part gone and part
                 // still in Recently deleted says both, and opens it there -
@@ -1016,23 +1019,21 @@ internal object AfterCall {
                 // Not for an Undo that names nothing: none of nothing is
                 // gone (1.19.1's gates; 0 == 0 said "deleted for good").
                 nowhere.isNotEmpty() && nowhere.size == moved.size ->
-                    note(context, "Could not bring it back: it was deleted for good.", call)
+                    note(context, context.words.get(R.string.after_undo_gone), call)
                 nowhere.isNotEmpty() && stayed.isNotEmpty() -> note(
                     context,
-                    "Could not bring it all back: part of it was deleted for good, the rest is in Recently deleted.",
+                    context.words.get(R.string.after_undo_part_gone_rest_in_trash),
                     call, inTrash = stayed,
                 )
-                nowhere.isNotEmpty() -> note(context, "Could not bring it all back: part of it was deleted for good.", call)
+                nowhere.isNotEmpty() -> note(context, context.words.get(R.string.after_undo_part_gone), call)
                 results.any { it is DeleteResult.NeedsConsent } -> note(
                     context,
-                    if (some) "Open JemRec to bring the rest back, from Recently deleted."
-                    else "Open JemRec to bring it back, from Recently deleted.",
+                    context.words.get(if (some) R.string.after_undo_open_rest else R.string.after_undo_open),
                     call, inTrash = stayed,
                 )
                 results.any { it is DeleteResult.Failed } -> note(
                     context,
-                    if (some) "Could not bring it all back: the rest is in Recently deleted."
-                    else "Could not bring it back. It is in Recently deleted.",
+                    context.words.get(if (some) R.string.after_undo_failed_rest else R.string.after_undo_failed),
                     call, inTrash = stayed,
                 )
                 // The call's notice back only where the recording its Play
@@ -1127,7 +1128,7 @@ internal object AfterCall {
         placeOf(recordingsOf(call).firstOrNull { it.name == name } ?: Call.Part(call.name, call.uri, call.filePath))
 
     /** Who a notice is about: the caller, or which way the call went. */
-    private fun who(call: Call) = call.caller ?: if (call.incoming) "Incoming call" else "Outgoing call"
+    private fun who(call: Call, words: Words) = call.caller ?: words.get(if (call.incoming) R.string.after_incoming else R.string.after_outgoing)
 
     /**
      * [call]'s notice taken down - Undo, where show() refuses it again - but
@@ -1325,15 +1326,14 @@ internal object AfterCall {
     private const val NOT_RECORDED_ID = 31
 
     /** Why an answered call kept nothing: the greeting would not play. */
-    const val GREETING_FAILED = "The answering machine answered a call, but could not play your " +
-        "greeting, so it hung up. Run the test call in Settings, Answering machine."
+    val GREETING_FAILED = R.string.not_recorded_greeting_failed
 
     /** Why a saved call kept nothing: no call audio in it. */
-    const val NO_AUDIO = "No call audio came through. Some phones do not allow calls to be recorded."
+    val NO_AUDIO = R.string.not_recorded_no_audio
 
     /** The title of a part's failure, told at the call's end
      *  (CallMonitorService.saveCall; AfterSave.Collector.PART). */
-    const val PART_NOT_SAVED = "Part of a call not saved"
+    val PART_NOT_SAVED = R.string.not_recorded_part
 
     /** The recorder's files the failure up is about (postNotRecorded). */
     private const val KEY_NOT_RECORDED_FOR = "not_recorded_for"
@@ -1388,7 +1388,7 @@ internal object AfterCall {
     /** "Call not recorded", with [reason]: from the call service at a hang-up,
      *  or from a collection that found out later (RecordingSaver.reconcile);
      *  [title] another, a part's (PART_NOT_SAVED). */
-    fun postNotRecorded(context: Context, reason: String, title: String = "Call not recorded") {
+    fun postNotRecorded(context: Context, @StringRes reason: Int, @StringRes title: Int = R.string.not_recorded_title) {
         runCatching {
             // A collection can get here before the call service ever ran:
             // problem makes sure the channel exists.
@@ -1396,7 +1396,8 @@ internal object AfterCall {
                 context, 0, DeepLink.home(context),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-            notifyProblem(context, NOT_RECORDED_ID, problem(context, title, reason, tap).build(), "monitor")
+            val words = context.words
+            notifyProblem(context, NOT_RECORDED_ID, problem(context, words.get(title), words.get(reason), tap).build(), "monitor")
         }.onFailure { Log.w(TAG, "monitor: could not report the failure", it) }
     }
 
@@ -1442,10 +1443,11 @@ internal object AfterCall {
     @Synchronized
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        val words = context.words
         manager.deleteChannelWhenSafe(LEGACY_CHANNEL_ID)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "After a call", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "The recording of the call that just ended, with Play, Share and Delete"
+            NotificationChannel(CHANNEL_ID, words.get(R.string.channel_after_call), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = words.get(R.string.channel_after_call_about)
                 // Seen, not heard: the status-bar icon is the point, a chime
                 // after every call is not.
                 setSound(null, null)
@@ -1454,20 +1456,22 @@ internal object AfterCall {
             },
         )
         val old = runCatching { manager.getNotificationChannel(OLD_MESSAGE_CHANNEL_ID) }.getOrNull()
-        messageChannelToMake(runCatching { manager.getNotificationChannel(MESSAGE_CHANNEL_ID) }.getOrNull(), old)
-            ?.let { manager.createNotificationChannel(it) }
-        if (old != null) retireOldMessages(manager, old)
+        messageChannelToMake(
+            runCatching { manager.getNotificationChannel(MESSAGE_CHANNEL_ID) }.getOrNull(), old,
+            words.get(R.string.channel_messages), words.get(R.string.channel_messages_about),
+        )?.let { manager.createNotificationChannel(it) }
+        if (old != null) retireOldMessages(manager, old, words.get(R.string.channel_old_messages), words.get(R.string.channel_old_messages_about))
         manager.createNotificationChannel(
-            NotificationChannel(MISSED_CHANNEL_ID, "Missed calls", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "A call the answering machine took, where the caller hung up during the greeting"
+            NotificationChannel(MISSED_CHANNEL_ID, words.get(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = words.get(R.string.channel_missed_about)
                 enableLights(true)
             },
         )
         // The same channel CallMonitorService creates for "Call not recorded":
         // one place in Android's settings for everything that went wrong.
         manager.createNotificationChannel(
-            NotificationChannel(PROBLEM_CHANNEL_ID, "Recording problems", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "When a call goes unrecorded, or something stops JemRec recording"
+            NotificationChannel(PROBLEM_CHANNEL_ID, words.get(R.string.channel_problems), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = words.get(R.string.channel_problems_about)
             },
         )
     }
@@ -1479,9 +1483,23 @@ internal object AfterCall {
      * (AOSP PreferencesHelper.createNotificationChannel: userLockedFields 0)
      * - one taken over from the old channel as urgent, back to default.
      * Tested here, as well as through ensureChannels.
+     *
+     * Made again only to take a new [name] or [description] - the app's
+     * language changed - and then with [existing]'s own importance: for a
+     * channel there, Android takes from the app its name and description,
+     * and an importance only if lower (the same PreferencesHelper method),
+     * so nothing the user chose changes.
      */
-    internal fun messageChannelToMake(existing: NotificationChannel?, old: NotificationChannel?): NotificationChannel? =
-        if (existing != null) null else messageChannel(old)
+    internal fun messageChannelToMake(
+        existing: NotificationChannel?,
+        old: NotificationChannel?,
+        name: String,
+        description: String,
+    ): NotificationChannel? = when {
+        existing == null -> messageChannel(old, name, description)
+        existing.name?.toString() == name && existing.description == description -> null
+        else -> NotificationChannel(MESSAGE_CHANNEL_ID, name, existing.importance).apply { this.description = description }
+    }
 
     /** The Messages channel, with the light on - and, from [old], what the
      *  user chose for it: how it alerts, its sound, vibration and badge.
@@ -1489,9 +1507,9 @@ internal object AfterCall {
      *  those (NotificationChannel.setLockscreenVisibility, setBypassDnd),
      *  and a new channel starts from Android's. Only a channel not made yet
      *  takes any of it. */
-    private fun messageChannel(old: NotificationChannel?): NotificationChannel =
-        NotificationChannel(MESSAGE_CHANNEL_ID, "Messages", old?.importance ?: NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "A message the answering machine took, with Play, Share and Delete"
+    private fun messageChannel(old: NotificationChannel?, name: String, about: String): NotificationChannel =
+        NotificationChannel(MESSAGE_CHANNEL_ID, name, old?.importance ?: NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = about
             enableLights(true)
             if (old != null) {
                 setSound(old.sound, old.audioAttributes)
@@ -1517,21 +1535,19 @@ internal object AfterCall {
      * one in Android's settings, named apart (review round 2: two named
      * "Messages").
      */
-    private fun retireOldMessages(manager: NotificationManager, old: NotificationChannel) {
+    private fun retireOldMessages(manager: NotificationManager, old: NotificationChannel, name: String, about: String) {
         manager.deleteChannelWhenSafe(OLD_MESSAGE_CHANNEL_ID)
         if (runCatching { manager.getNotificationChannel(OLD_MESSAGE_CHANNEL_ID) }.getOrNull() == null) return
         // Its own importance: asked lower, Android would lower it.
-        if (old.name != OLD_MESSAGE_NAME) {
+        if (old.name?.toString() != name || old.description != about) {
             runCatching {
                 manager.createNotificationChannel(
-                    NotificationChannel(OLD_MESSAGE_CHANNEL_ID, OLD_MESSAGE_NAME, old.importance).apply {
-                        description = "Messages from before JemRec 1.16, until they are dismissed"
+                    NotificationChannel(OLD_MESSAGE_CHANNEL_ID, name, old.importance).apply {
+                        description = about
                     },
                 )
             }
         }
     }
 
-    /** What the old Messages channel is called while it waits. */
-    internal const val OLD_MESSAGE_NAME = "Earlier messages"
 }

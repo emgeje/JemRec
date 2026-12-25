@@ -6,10 +6,14 @@ import android.os.CancellationSignal
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.calls.CallRules
+import com.jemcik.jemrec.englishWords
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.SettingsSync
 import com.jemcik.jemrec.recordings.Retention
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +72,9 @@ internal class SettingsFileActions(
 
     private fun onScreen() = state.value.screen == Screen.SETTINGS_FILE
 
+    /** In a snackbar in the app's words, in the log in English. */
+    private fun tellOf(@StringRes id: Int) = log.tell(app.englishWords.get(id), id)
+
     private fun show(change: (SettingsFileUi) -> SettingsFileUi) = state.update { it.copy(settingsFile = change(it.settingsFile)) }
 
     /** The picker's answer: the settings as they are now, into [uri]. */
@@ -82,19 +89,19 @@ internal class SettingsFileActions(
             }
             when {
                 saved == null -> {
-                    show { it.copy(working = false, exportProblem = "The file could not be saved. Try another place for it") }
+                    show { it.copy(working = false, exportProblem = app.words.get(R.string.settings_file_not_saved)) }
                     // Its row is on a screen left meanwhile.
-                    if (!onScreen()) log.tell("The settings file could not be saved")
+                    if (!onScreen()) tellOf(R.string.settings_file_not_saved_away)
                 }
                 saved === NOT_READ -> {
                     Log.i(TAG, "settings file: exported, without the chosen people")
                     show { it.copy(working = false) }
-                    log.tell("Settings saved, but not the people in Whose calls to record: JemRec could not read your contacts")
+                    tellOf(R.string.settings_file_saved_no_people)
                 }
                 else -> {
                     Log.i(TAG, "settings file: exported, with ${saved.size} people")
                     show { it.copy(working = false) }
-                    log.tell("Settings saved")
+                    tellOf(R.string.settings_file_saved)
                 }
             }
         }
@@ -137,9 +144,9 @@ internal class SettingsFileActions(
             val text = inTime { cancel -> text(uri, cancel) }
             val file = text?.let { withContext(Dispatchers.Default) { SettingsFile.read(it) } }
             when (file) {
-                null -> refused("That file could not be read. Copy it to the phone and try again")
-                SettingsFile.Read.NotOurs -> refused("That is not a JemRec settings file")
-                SettingsFile.Read.Newer -> refused("A newer JemRec made that file. Update JemRec on this phone first")
+                null -> refused(R.string.settings_file_unreadable)
+                SettingsFile.Read.NotOurs -> refused(R.string.settings_file_not_ours)
+                SettingsFile.Read.Newer -> refused(R.string.settings_file_newer)
                 is SettingsFile.Read.Ours -> {
                     picked = file.contents
                     ask(plan(file.contents))
@@ -150,9 +157,9 @@ internal class SettingsFileActions(
         }
     }
 
-    private fun refused(why: String) {
-        Log.i(TAG, "settings file: refused - $why")
-        show { SettingsFileUi(importProblem = why) }
+    private fun refused(@StringRes why: Int) {
+        Log.i(TAG, "settings file: refused - ${app.englishWords.get(why)}")
+        show { SettingsFileUi(importProblem = app.words.get(why)) }
     }
 
     private suspend fun plan(file: SettingsFile.Contents): SettingsPlan = withContext(Dispatchers.IO) { SettingsPlan.of(app, file) }
@@ -194,7 +201,7 @@ internal class SettingsFileActions(
     fun left() {
         val now = state.value
         if (now.settingsFile.working) return
-        if (now.settingsFile.imported == null || leftToDo(now.settingsFile.left, now, switches.answer.state.value).isEmpty()) cancel()
+        if (now.settingsFile.imported == null || leftToDo(now.settingsFile.left, now, switches.answer.state.value, app.words).isEmpty()) cancel()
     }
 
     /** Import, tapped: what was shown, or - something changed here since -
@@ -210,7 +217,7 @@ internal class SettingsFileActions(
                 if (asked(plan) != shown.copy(lookedAgain = false)) {
                     Log.i(TAG, "settings file: something changed since it was read, shown again")
                     ask(plan, lookedAgain = true)
-                    if (!onScreen() && state.value.settingsFile.asking) log.tell("The settings are not imported yet: something changed on this phone meanwhile")
+                    if (!onScreen() && state.value.settingsFile.asking) tellOf(R.string.settings_file_not_imported_yet)
                 } else {
                     carryOut(plan)
                     picked = null
@@ -255,7 +262,7 @@ internal class SettingsFileActions(
             SettingsFile.saveRules(app, rules, people)
             true
         }
-        if (!saved) return rulesHeld("not all of the file's people could be read from your contacts. Import the file again")
+        if (!saved) return rulesHeld(app.words, R.string.settings_file_held_unreadable)
         switches.settings.rulesSaved(rules.contacts, rules.others)
         return null
     }

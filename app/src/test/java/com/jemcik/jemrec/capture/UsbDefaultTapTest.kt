@@ -101,7 +101,7 @@ class UsbDefaultTapTest {
         assertEquals(UsbDefault.Outcome.NOT_STARTED, runBlocking { UsbDefault.setNone(context) })
         assertEquals(
             "could not start the recorder: it needs Wi-Fi for a few seconds, or Start without Wi-Fi's port",
-            UsbDefault.said(UsbDefault.Outcome.NOT_STARTED, com.jemcik.jemrec.recorder.RecorderHealth.cause(context)),
+            UsbDefault.said(UsbDefault.Outcome.NOT_STARTED, com.jemcik.jemrec.recorder.RecorderHealth.cause(context), com.jemcik.jemrec.XmlWords.english),
         )
         assertTrue("nothing asked of a recorder that is not there", asked().isEmpty())
         assertEquals(mtp, UsbDefault.stored(context))
@@ -144,7 +144,7 @@ class UsbDefaultTapTest {
         assertEquals(Result.success(), result)
         assertEquals(mtp, UsbDefault.stored(context))
         val told = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
-            .count { it.extras.getString("android.title") == UsbDefault.TITLE }
+            .count { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE) }
         assertEquals(1, told)
     }
 
@@ -154,7 +154,7 @@ class UsbDefaultTapTest {
         recorder.replies["U"] = "USB default 4"
         runBlocking { TestListenableWorkerBuilder<RecorderKeepAlive>(context).build().doWork() }
         val told = { shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
-            .count { it.extras.getString("android.title") == UsbDefault.TITLE } }
+            .count { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE) } }
         assertEquals(1, told())
         recorder.replies["U"] = "USB default 0"
         assertEquals(0L, runBlocking { UsbDefault.read(context) })
@@ -167,7 +167,7 @@ class UsbDefaultTapTest {
         recorder.replies["U"] = "USB default 4"
         runBlocking { TestListenableWorkerBuilder<RecorderKeepAlive>(context).build().doWork() }
         val told = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
-            .count { it.extras.getString("android.title") == UsbDefault.TITLE }
+            .count { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE) }
         assertEquals(0, told)
         assertFalse(UsbDefault.notice(context, UsbDefault.stored(context), false))
     }

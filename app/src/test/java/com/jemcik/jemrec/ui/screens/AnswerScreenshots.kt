@@ -114,7 +114,7 @@ class AnswerScreenshots : ScreenTest() {
         Greeting.makeOfFile(file)
         try {
             answering(ready.copy(readingFile = true))
-            compose.onNodeWithText("Reading the file...").performScrollTo()
+            compose.onNodeWithText("Reading the file…").performScrollTo()
             snap("answering-reading-file")
         } finally {
             Greeting.made(file)
@@ -125,7 +125,7 @@ class AnswerScreenshots : ScreenTest() {
     @Config(qualifiers = "+h2050dp")
     @Test fun aFileRefusedInLargeText() {
         answering(
-            ready.copy(beep = false, greetingProblem = "That file could not be read. Copy it to the phone and try again."),
+            ready.copy(beep = false, greetingProblem = com.jemcik.jemrec.Said(com.jemcik.jemrec.R.string.answer_file_unreadable)),
             fontScale = 2f,
         )
         compose.onNodeWithText("Beep after your greeting").performScrollTo()

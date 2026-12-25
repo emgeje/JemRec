@@ -32,7 +32,9 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.recordings.Waveforms
+import com.jemcik.jemrec.words
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -69,6 +71,7 @@ internal fun WaveformScrubber(
     positionNow: () -> Int? = { null },
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val words = words()
     val duration by rememberUpdatedState(durationMs)
     val drag by rememberUpdatedState(onDrag)
     val seek by rememberUpdatedState(onSeek)
@@ -157,8 +160,8 @@ internal fun WaveformScrubber(
                 )
             }
             .semantics {
-                contentDescription = "Position in the recording"
-                stateDescription = "${clock(position)} of ${clock(durationMs)}"
+                contentDescription = words.get(R.string.scrubber_position)
+                stateDescription = words.get(R.string.scrubber_state, clock(position), clock(durationMs))
                 progressBarRangeInfo = ProgressBarRangeInfo(position.toFloat(), 0f..max(1, durationMs).toFloat())
                 setProgress { target ->
                     goTo(target.roundToInt().coerceIn(0, durationMs))

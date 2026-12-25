@@ -357,7 +357,7 @@ class SettingsImportTest {
         assertEquals(CallRules.Contacts.ONLY, CallRules.contacts(app))
         assertFalse(CallRules.otherNumbers(app))
         // Still to do until there are as many as in the file.
-        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value).map { it.title }
+        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value, com.jemcik.jemrec.XmlWords.english).map { it.title }
         assertEquals(listOf("Add 1 person missing from your contacts"), left())
         choose(2)
         vm.refresh()
@@ -469,7 +469,7 @@ class SettingsImportTest {
             assertEquals(CallRules.Contacts.ALL, CallRules.contacts(app))
             assertTrue(CallRules.otherNumbers(app))
             assertTrue(ui.left.nobodyChosen)
-            assertTrue(leftToDo(ui.left, vm.state.value, vm.answer.state.value).any { it.place == LeftToDo.Place.WHOSE_CALLS })
+            assertTrue(leftToDo(ui.left, vm.state.value, vm.answer.state.value, com.jemcik.jemrec.XmlWords.english).any { it.place == LeftToDo.Place.WHOSE_CALLS })
         }
     }
 
@@ -488,7 +488,7 @@ class SettingsImportTest {
         assertEquals(0, ui.imported)
         assertEquals(CallRules.chosen(app).map { it.key }.toSet(), ui.left.chosen)
         assertEquals(listOf("Whose calls to record stays as it was here: none of the people in the file are in your contacts"), ui.notUsed)
-        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value).map { it.title }
+        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value, com.jemcik.jemrec.XmlWords.english).map { it.title }
         assertEquals(listOf("Add 2 people missing from your contacts"), left())
         assertEquals(3, chosen().size)
     }
@@ -503,7 +503,7 @@ class SettingsImportTest {
         settle(vm)
         onlyThese(true, listOf("+380931234567"), listOf("+380931234568"))
         open()
-        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value).map { it.title }
+        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value, com.jemcik.jemrec.XmlWords.english).map { it.title }
         CallRules.chosen(app).forEach { CallRules.remove(app, it.key) }
         book.add(8, "New", "0931234567" to "+380931234567")
         book.add(9, "New too", "0931234568" to "+380931234568")
@@ -609,7 +609,7 @@ class SettingsImportTest {
         onlyThese(false, listOf("+380501234567"), listOf("+380441112233"), listOf("+380931234567"))
         open()
         import()
-        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value).map { it.title }
+        fun left() = leftToDo(ui.left, vm.state.value, vm.answer.state.value, com.jemcik.jemrec.XmlWords.english).map { it.title }
         assertEquals(listOf("Add 1 person missing from your contacts"), left())
         choose(2)
         vm.refresh()
@@ -937,7 +937,7 @@ class SettingsImportTest {
     /** [test] with the same work as the screen's, which gives a file 200 ms. */
     private fun impatiently(test: (kotlinx.coroutines.flow.MutableStateFlow<UiState>, SettingsFileActions) -> Unit) {
         val state = kotlinx.coroutines.flow.MutableStateFlow(UiState(screen = Screen.SETTINGS_FILE))
-        val log = ActionLog(state)
+        val log = ActionLog(state) { com.jemcik.jemrec.XmlWords.english }
         test(state, SettingsFileActions(app, state, log, Actions(state, vm.viewModelScope, log), readingOf(vm), switchesOf(vm), timeoutMs = 200))
     }
 

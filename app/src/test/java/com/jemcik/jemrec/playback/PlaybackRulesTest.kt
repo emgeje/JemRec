@@ -13,29 +13,33 @@ import org.junit.Test
  *  what audio focus and a pulled plug do, who may connect. */
 class PlaybackRulesTest {
 
+    /** The words as English has them (PlaybackWordingTest holds them to
+     *  the strings). */
+    private val english = PlaybackRules.Wording("Message", "Phone call", { "$it call" }, "Call recording")
+
     @Test fun aKnownCallerIsTheTitleAndTheCallTheLineUnder() {
         assertEquals(
             Titles("Olivia Bennett", "Phone call · Today 14:05"),
-            PlaybackRules.titles("Olivia Bennett", app = null, message = false, whenLabel = "Today 14:05"),
+            PlaybackRules.titles("Olivia Bennett", app = null, message = false, whenLabel = "Today 14:05", wording = english),
         )
         assertEquals(
             Titles("Marcus Chen", "WhatsApp call · 3 Oct, 09:12"),
-            PlaybackRules.titles("Marcus Chen", app = "WhatsApp", message = false, whenLabel = "3 Oct, 09:12"),
+            PlaybackRules.titles("Marcus Chen", app = "WhatsApp", message = false, whenLabel = "3 Oct, 09:12", wording = english),
         )
         assertEquals(
             Titles("Olivia Bennett", "Message · Today 14:05"),
-            PlaybackRules.titles("Olivia Bennett", app = null, message = true, whenLabel = "Today 14:05"),
+            PlaybackRules.titles("Olivia Bennett", app = null, message = true, whenLabel = "Today 14:05", wording = english),
         )
     }
 
     @Test fun withNobodyKnownItIsTheCallAndWhen() {
-        assertEquals(Titles("Phone call", "Today 14:05"), PlaybackRules.titles(null, null, false, "Today 14:05"))
+        assertEquals(Titles("Phone call", "Today 14:05"), PlaybackRules.titles(null, null, false, "Today 14:05", english))
     }
 
     @Test fun lockedNothingOfWhoIsShown() {
         val unlocked = Titles("Olivia Bennett", "Phone call · Today 14:05")
-        assertEquals(Titles("Call recording", null), PlaybackRules.shown(unlocked, locked = true))
-        assertEquals(unlocked, PlaybackRules.shown(unlocked, locked = false))
+        assertEquals(Titles("Call recording", null), PlaybackRules.shown(unlocked, locked = true, english))
+        assertEquals(unlocked, PlaybackRules.shown(unlocked, locked = false, english))
     }
 
     @Test fun aBriefInterruptionHoldsPlayingBackAndRegainingTheAudioPlaysOn() {

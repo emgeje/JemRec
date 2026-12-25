@@ -75,7 +75,7 @@ class StartFreshTest {
         PhoneCallsSetting.set(context, false)
         // Its reminder up, said before Remind me was switched off.
         val shade = context.getSystemService(NotificationManager::class.java)
-        shade.notify(OffReminder.NOTIFICATION_ID, Notification.Builder(context, "any").setContentTitle(OffReminder.TITLE).build())
+        shade.notify(OffReminder.NOTIFICATION_ID, Notification.Builder(context, "any").setContentTitle(context.getString(OffReminder.TITLE)).build())
         DebugSwitchesOff.switchOff(context)
         assertEquals(0, TestPhone.get(context, TestPhone.DEV))
         // And the user's word that Developer options are on (#208), which a

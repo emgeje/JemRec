@@ -7,7 +7,11 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.capture.PhoneCallsSetting
+import com.jemcik.jemrec.englishWords
+import com.jemcik.jemrec.words
 
 /**
  * Whether the user's Battery setting for JemRec is *Restricted*, and the way
@@ -63,7 +67,7 @@ object BatteryHealth {
     /** The Open App info button's PendingIntent (see post). */
     internal const val APP_INFO_REQUEST = 3801
 
-    const val TITLE = "Battery use is Restricted"
+    val TITLE = R.string.battery_title
 
     /** What it costs, in the card's and the notification's words. With
      *  exact call tracking off Android refuses every call's wake (measured,
@@ -75,18 +79,15 @@ object BatteryHealth {
      *  ([recordsCalls]: phone calls off, no messenger on) none is missed, and
      *  it says only that the recorder stays stopped - the answering machine's,
      *  if that is on. */
-    fun words(askFirst: Boolean, trackingOff: Boolean, recordsCalls: Boolean = true): String {
-        val cost = when {
-            askFirst && trackingOff -> "no call can be asked about, so none is recorded"
-            askFirst -> "calls it cannot ask about are not recorded"
-            trackingOff -> "every call is saved only when you open it"
-            else -> "some calls are saved only when you open it"
-        }
-        return "Android does not let a Restricted app run in the background: a recorder that stops " +
-            "may stay stopped until you open JemRec" +
-            (if (recordsCalls) ", missing calls meanwhile, and $cost. " else ". ") +
-            "Allow its background use on App info's battery page."
-    }
+    fun words(askFirst: Boolean, trackingOff: Boolean, words: Words, recordsCalls: Boolean = true): String = words.get(
+        when {
+            !recordsCalls -> R.string.battery_text_no_calls
+            askFirst && trackingOff -> R.string.battery_text_ask_off
+            askFirst -> R.string.battery_text_ask
+            trackingOff -> R.string.battery_text_off
+            else -> R.string.battery_text
+        },
+    )
 
     /** Android's word, a question to its activity manager. */
     fun restricted(context: Context): Boolean =
@@ -144,10 +145,17 @@ object BatteryHealth {
         return !(dismissable(askFirst) && prefs.getString(KEY_DISMISSED, null) == currentWords(context))
     }
 
-    private fun currentWords(context: Context): String = words(
+    /** The words in English: what "Not now" keeps, and what decides
+     *  whether they say more, whatever the app's language - in it, a change
+     *  of language brought a notice put away back. */
+    private fun currentWords(context: Context): String = currentWords(context, context.englishWords)
+
+    /** The same, as the notification shows them. */
+    private fun currentWords(context: Context, words: Words): String = BatteryHealth.words(
         askFirst = PhoneCallsSetting.asksAboutCalls(context),
         trackingOff = !com.jemcik.jemrec.calls.CallTracking.enabled(context),
         recordsCalls = PhoneCallsSetting.recordsCalls(context),
+        words = words,
     )
 
     fun dismissable(askFirst: Boolean): Boolean = !askFirst
@@ -275,7 +283,11 @@ object BatteryHealth {
             com.jemcik.jemrec.DeepLink.intent(context, com.jemcik.jemrec.DeepLink.Kind.BATTERY_SETTINGS),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return com.jemcik.jemrec.calls.AfterCall.problem(context, TITLE, words, home, "Open App info" to appInfo)
+        // [words] is the English key; it says them in the app's language.
+        val shown = context.words
+        return com.jemcik.jemrec.calls.AfterCall.problem(
+            context, shown.get(TITLE), currentWords(context, shown), home, shown.get(R.string.battery_open_app_info) to appInfo,
+        )
             .setOnlyAlertOnce(quietly)
             .build()
     }

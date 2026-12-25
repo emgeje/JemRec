@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import com.jemcik.jemrec.Said
 import com.jemcik.jemrec.sumOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -118,12 +119,12 @@ object Greeting {
     /** How the last take made past its screen ended, when not as a
      *  greeting: for the screen opened since, which showed the old greeting
      *  with no word of it. Shown once; a new take makes it moot. */
-    private val ending = AtomicReference<String?>(null)
+    private val ending = AtomicReference<Said?>(null)
 
-    fun ended(words: String) = ending.set(words)
+    fun ended(words: Said) = ending.set(words)
 
     /** The ending kept, once; null if none. */
-    fun takeEnding(): String? = ending.getAndSet(null)
+    fun takeEnding(): Said? = ending.getAndSet(null)
 
     /**
      * How to stop the greeting's preview now playing, in whichever window:
