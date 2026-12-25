@@ -923,7 +923,7 @@ class ListScreensTest : ScreenTest() {
         val state = Fixtures.ready().copy(enabled = false, batteryRestricted = true, batteryNotice = true)
         val vm = viewModel(state)
         show { AppScaffold(state, vm) }
-        compose.onAllNodesWithText(com.jemcik.jemrec.system.BatteryHealth.TITLE).assertCountEquals(0)
+        compose.onAllNodesWithText(com.jemcik.jemrec.XmlWords.english.get(com.jemcik.jemrec.system.BatteryHealth.TITLE)).assertCountEquals(0)
     }
 
     /** Android's call-log question closed under the user - a link opening

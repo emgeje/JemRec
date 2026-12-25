@@ -20,7 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.setup.PairingNotification
 import com.jemcik.jemrec.setup.Setup
@@ -29,6 +33,7 @@ import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.system.DeviceSkin
 import com.jemcik.jemrec.system.GlobalSettings
 import com.jemcik.jemrec.system.ShellGrant
+import com.jemcik.jemrec.words
 
 /**
  * Setup, as three things the user does by hand and nothing else.
@@ -83,12 +88,11 @@ fun SetupScreen(state: UiState, vm: MainViewModel, modifier: Modifier = Modifier
         // title - setup has no app bar of its own, but its heading should not be
         // a size the rest of the app never uses.
         Text(
-            if (askingAfterSetup) "One question" else "Set up JemRec",
+            stringResource(if (askingAfterSetup) R.string.setup_one_question else R.string.setup_title),
             style = MaterialTheme.typography.titleLarge,
         )
         Text(
-            if (askingAfterSetup) "JemRec now asks this once of everyone."
-            else "A few short steps, all on this phone.",
+            stringResource(if (askingAfterSetup) R.string.setup_one_question_why else R.string.setup_intro),
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -175,7 +179,7 @@ private fun CheckingCard() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CircularProgressIndicator()
-            Text("Checking...", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.memo_checking), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -188,7 +192,7 @@ private fun PermissionsCard(state: UiState, permissionLauncher: PermissionReques
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Allow permissions",
+            Text(stringResource(R.string.setup_permissions_title),
                 style = MaterialTheme.typography.titleMedium)
             // The first screen of setup, so the first impression of how
             // much work this is going to be. It was four paragraphs to
@@ -203,20 +207,18 @@ private fun PermissionsCard(state: UiState, permissionLauncher: PermissionReques
             // true the moment audio access joined them, and is a
             // different number again on an older Android.
             Text(
-                "Tap Allow below, then Allow to each question Android asks.",
+                stringResource(R.string.setup_permissions_do),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "They let JemRec show you when a call is being recorded, " +
-                    "and find recordings it made before. " +
-                    "It never uses your microphone.",
+                stringResource(R.string.setup_permissions_why),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
                 onClick = { haptics.tap(); permissionLauncher.launch(Setup.ASK_PERMISSIONS) },
                 enabled = !state.busy,
-            ) { Text("Allow") }
+            ) { Text(stringResource(R.string.action_allow)) }
 
         }
     }
@@ -230,50 +232,38 @@ private fun DebuggingChoiceCard(state: UiState, vm: MainViewModel) {
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("USB debugging stays on",
+            Text(stringResource(R.string.setup_debugging_title),
                 style = MaterialTheme.typography.titleMedium)
             Text(
-                "JemRec records through Android's debugging tools, so USB " +
-                    "debugging stays on for as long as it is installed. If it " +
-                    "is turned off, JemRec turns it back on. Wireless debugging " +
-                    "is on only for the few seconds JemRec takes to start its " +
-                    "recorder; if you switch it on yourself, JemRec leaves it on.",
+                stringResource(R.string.setup_debugging_what),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "While USB debugging is on, a computer you have allowed before " +
-                    "can connect over a cable; while Wireless debugging is on, a " +
-                    "computer paired with this phone can connect on the same " +
-                    "Wi-Fi. To switch debugging off for good, uninstall JemRec first.",
+                stringResource(R.string.setup_debugging_risk),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider()
             Text(
-                "Android shows a notification each time JemRec connects to " +
-                    "start its recorder, and while a computer's cable is in. " +
-                    "Should JemRec hide it?",
+                stringResource(R.string.setup_debug_notification_ask),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "Hidden, nothing on screen reminds you that debugging is on. " +
-                    "You can change this later in Settings.",
+                stringResource(R.string.setup_debug_notification_hidden),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ButtonPair(listOf("Keep it", "Hide it")) { i, modifier ->
+            val keepOrHide = listOf(stringResource(R.string.setup_keep_it), stringResource(R.string.setup_hide_it))
+            ButtonPair(keepOrHide) { i, modifier ->
                 FilledTonalButton(
                     onClick = { haptics.tap(); vm.setHideDebugNotification(i == 1) },
                     enabled = !state.busy,
                     modifier = modifier,
-                ) { ButtonLabel(if (i == 0) "Keep it" else "Hide it") }
+                ) { ButtonLabel(keepOrHide[i]) }
             }
         }
     }
 }
-
-/** [days] as words: "1 day", "7 days". */
-internal fun pairingDays(days: Int): String = if (days == 1) "1 day" else "$days days"
 
 @Composable
 private fun KeepPairedCard(state: UiState, vm: MainViewModel) {
@@ -283,13 +273,11 @@ private fun KeepPairedCard(state: UiState, vm: MainViewModel) {
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Keep JemRec paired", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.keep_paired_title), style = MaterialTheme.typography.titleMedium)
             // What happens without it, in the user's terms: not "the key
             // expires" but a pairing to do again, and when.
             Text(
-                "Android forgets JemRec's pairing ${pairingDays(state.pairingDays)} after it is " +
-                    "made. Calls are still recorded, but the next time the recorder has to " +
-                    "start again - after the phone restarts, say - you would have to pair again.",
+                pluralStringResource(R.plurals.setup_keep_paired_why, state.pairingDays, state.pairingDays),
                 style = MaterialTheme.typography.bodyMedium,
             )
             // Its name where a phone's Developer options show it - the
@@ -297,21 +285,19 @@ private fun KeepPairedCard(state: UiState, vm: MainViewModel) {
             // else it keeps: a computer's approval is not JemRec's to extend
             // without saying so.
             Text(
-                "JemRec can turn Android's pairing timeout off - Disable adb " +
-                    "authorization timeout, in Developer options on phones that show " +
-                    "it - so no pairing is forgotten, nor a computer you allowed for " +
-                    "USB debugging. You can change this later in Settings.",
+                stringResource(R.string.setup_keep_paired_how),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             // Two equal buttons, neither styled as the expected one, as the
             // debugging question's.
-            ButtonPair(listOf("Leave it", "Keep it paired")) { i, modifier ->
+            val leaveOrKeep = listOf(stringResource(R.string.setup_leave_it), stringResource(R.string.setup_keep_it_paired))
+            ButtonPair(leaveOrKeep) { i, modifier ->
                 FilledTonalButton(
                     onClick = { haptics.tap(); vm.setKeepPaired(i == 1) },
                     enabled = !state.busy,
                     modifier = modifier,
-                ) { ButtonLabel(if (i == 0) "Leave it" else "Keep it paired") }
+                ) { ButtonLabel(leaveOrKeep[i]) }
             }
         }
     }
@@ -321,35 +307,32 @@ private fun KeepPairedCard(state: UiState, vm: MainViewModel) {
 private fun BackgroundCard(state: UiState, vm: MainViewModel) {
     val haptics = LocalHapticFeedback.current
     Card(Modifier.fillMaxWidth()) {
-        val generic = AutoStart.screenFor(null, null)
+        val generic = AutoStart.screenFor(null, null, words())
         val launch = state.backgroundLabel ?: generic.label
         val instruction = state.backgroundInstruction ?: generic.instruction
         Column(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Let JemRec keep running",
+            Text(stringResource(R.string.setup_background_title),
                 style = MaterialTheme.typography.titleMedium)
             // What it is, before where to tap: the worry is "will this
             // drain my battery or do something odd", and the answer is
             // that it only lets JemRec come back after the phone puts it
             // to sleep, which is what a call recorder has to do.
             Text(
-                "This phone can stop apps in the background to save power. " +
-                    "If it stops JemRec, a call can go unrecorded until you " +
-                    "open the app again.",
+                stringResource(R.string.setup_background_why),
                 style = MaterialTheme.typography.bodyMedium,
             )
             // The middle step is this phone's own: what to do on the
             // screen the button opens, in its words (AutoStart).
             Steps(
-                "Tap $launch below.",
+                stringResource(R.string.setup_tap_below, launch),
                 instruction,
-                "Come back to JemRec - it moves on by itself.",
+                stringResource(R.string.setup_background_back),
             )
             Text(
-                "JemRec cannot check this setting, so it only asks once. " +
-                    "You can change it later from Settings.",
+                stringResource(R.string.setup_background_once),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -361,7 +344,7 @@ private fun BackgroundCard(state: UiState, vm: MainViewModel) {
             // read the setting either way), so coming back moves setup
             // on, the way Developer options does. "Not now" skips; the
             // warning built for a background kill brings the ask back.
-            val labels = listOf("Not now", launch)
+            val labels = listOf(stringResource(R.string.action_not_now), launch)
             ButtonPair(labels) { i, modifier ->
                 FilledTonalButton(
                     onClick = {
@@ -385,7 +368,7 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Turn on Developer options",
+            Text(stringResource(R.string.setup_devopts_title),
                 style = MaterialTheme.typography.titleMedium)
             // "Developer options" is the most alarming phrase in this
             // whole flow to someone who is not one. The reassurance goes
@@ -395,12 +378,11 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
             // Developer options are does not. She is not deciding whether
             // to want them, she is deciding whether this is safe.
             Text(
-                "This sounds technical. It is not, and nothing about your " +
-                    "phone changes.",
+                stringResource(R.string.setup_devopts_calm),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Steps(
-                "Tap About phone below.",
+                stringResource(R.string.setup_tap_below, stringResource(R.string.setup_about_phone)),
                 // Where Build number lives is the one instruction here
                 // that is certainly wrong on another make of phone: it is
                 // loose in About phone on this one, tucked inside Software
@@ -408,19 +390,17 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
                 // and on a Xiaomi there is no "Build number" row at all,
                 // you tap "OS version". Naming the likely places, and the
                 // one alternate label, beats naming a single path.
-                "Find Build number and tap it seven times. On some phones " +
-                    "it sits inside Software information or Version, or the " +
-                    "row itself is called OS version.",
-                "Type your PIN if asked.",
+                stringResource(R.string.setup_devopts_build_number),
+                stringResource(R.string.setup_devopts_pin),
                 // No button to tap here any more. The app re-derives the
                 // step every time it returns to the foreground, so coming
                 // back from Settings is itself what advances this - the old
                 // "I have done it" only re-ran that same check, and sat
                 // greyed while it ran.
-                "Come back to JemRec - it notices on its own.",
+                stringResource(R.string.setup_devopts_back),
             )
             Text(
-                "A message saying you are now a developer means it worked.",
+                stringResource(R.string.setup_devopts_worked),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -428,7 +408,7 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
             // last step. The destination is the label; "Open" was doing
             // nothing the button shape does not.
             Button(onClick = { haptics.tap(); Setup.openAboutPhone(context) }) {
-                Text("About phone")
+                Text(stringResource(R.string.setup_about_phone))
             }
             // Some phones will not tell apps whether Developer options
             // are on - Android 17 on Pixels; #208's OnePlus 9R on Android
@@ -442,8 +422,7 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
             // this is the card such a phone stops on, and #208 came with
             // none.
             Text(
-                "Some phones do not tell JemRec when Developer options are " +
-                    "on. If yours are on and this card is still here, carry on.",
+                stringResource(R.string.setup_devopts_hidden),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -454,7 +433,7 @@ private fun DeveloperOptionsCard(state: UiState, vm: MainViewModel) {
                 TextButton(
                     onClick = { haptics.tap(); vm.confirmDeveloperOptions() },
                     enabled = !state.busy,
-                ) { Text("They are on already") }
+                ) { Text(stringResource(R.string.setup_devopts_on_already)) }
                 CopySetupReport(vm)
             }
         }
@@ -473,7 +452,7 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
             val bothOn = state.usbDebugging != GlobalSettings.Reading.OFF &&
                 state.wirelessDebuggingOn
             Text(
-                if (bothOn) "Pair with this phone" else "Turn on debugging and pair",
+                stringResource(if (bothOn) R.string.setup_pair_title else R.string.setup_pair_title_switches),
                 style = MaterialTheme.typography.titleMedium,
             )
             // Back here without asking: say why, and that nothing
@@ -481,13 +460,12 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
             if (state.pairingLost) {
                 // Why, where the timeout is on - the usual cause - and the
                 // switch that stops it (KeepPaired).
-                val why = if (state.pairingKept) "" else
-                    " Android deletes it ${pairingDays(state.pairingDays)} after it is made, " +
-                        "unless Keep JemRec paired is on in Settings."
                 Text(
-                    "Wireless debugging no longer lets JemRec in, as happens once its " +
-                        "pairing is deleted.$why Pair again to record calls; your " +
-                        "recordings and settings stay as they are.",
+                    if (state.pairingKept) {
+                        stringResource(R.string.setup_pairing_lost)
+                    } else {
+                        pluralStringResource(R.plurals.setup_pairing_lost_timeout, state.pairingDays, state.pairingDays)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -496,14 +474,12 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
             // somewhere other than where it appeared will otherwise
             // assume they have misread the instruction.
             Text(
-                "Android shows the pairing code in a small window that " +
-                    "closes if you leave Settings, so you type it into the " +
-                    "JemRec notification instead.",
+                stringResource(R.string.setup_pair_why_notification),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!state.wirelessDebuggingOn) {
                 Text(
-                    "Be on Wi-Fi first: Wireless debugging only stays on with Wi-Fi.",
+                    stringResource(R.string.setup_pair_wifi_first),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -512,9 +488,7 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
             // #61 and #64, a OnePlus each (ShellGrant).
             if (state.systemOptimizationSwitch) {
                 Text(
-                    "This phone will not let JemRec finish setting up until one more " +
-                        "switch is on, in Developer options too: ${ShellGrant.SWITCH}. " +
-                        "Leave it that way afterwards.",
+                    stringResource(R.string.setup_pair_oplus_switch, ShellGrant.switchName(words())),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -527,8 +501,7 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
             // say "swipe down".
             if (state.pairingNotificationsBlocked) {
                 Text(
-                    "JemRec's notifications are turned off, so the code box " +
-                        "cannot appear. Turn them on first.",
+                    stringResource(R.string.setup_pair_notifications_off),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -537,50 +510,34 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
                         haptics.tap()
                         PairingNotification.openNotificationSettings(context)
                     },
-                ) { Text("Turn on notifications") }
+                ) { Text(stringResource(R.string.instruction_turn_on_notifications)) }
             }
 
             val skin = DeviceSkin.current()
+            val words = words()
             Steps(
                 *buildList {
                     if (bothOn) {
-                        add(
-                            "Tap Open settings below, open Wireless debugging " +
-                                "(search Settings for it if needed) and tap Pair " +
-                                "device with pairing code. Leave the code window open."
-                        )
+                        add(words.get(R.string.setup_pair_step_open))
                     } else {
-                        add(developerOptionsStep(skin, mayBeOff = state.developerOptionsHidden))
-                        add(debuggingSwitchesStep(state.usbDebugging, state.wirelessDebuggingOn))
-                        add(
-                            "Open Wireless debugging and tap Pair device with " +
-                                "pairing code. Leave the code window open."
-                        )
+                        add(developerOptionsStep(skin, words, mayBeOff = state.developerOptionsHidden))
+                        add(debuggingSwitchesStep(state.usbDebugging, state.wirelessDebuggingOn, words))
+                        add(words.get(R.string.setup_pair_step_pair))
                     }
-                    add(
-                        "Swipe down from the top of the screen, tap Enter code " +
-                            "on the JemRec notification, type the six digits and send."
-                    )
-                    add(
-                        "The notification says what happens next. If a switch " +
-                            "went off, turn it back on - it connects by itself, " +
-                            "no new code needed. When it says done, come back here."
-                    )
+                    add(words.get(R.string.setup_pair_step_code))
+                    add(words.get(R.string.setup_pair_step_next))
                 }.toTypedArray()
             )
             // How long the pairing lasts: for good only with Android's
             // timeout off (KeepPaired). Back for a lost pairing, the card
             // has said it above.
             val lasts = when {
-                state.pairingKept || state.keepPairedWaiting == true ->
-                    " You only do this once; the phone remembers it after restarts."
-                state.pairingLost -> ""
-                else -> " The phone remembers it after restarts, for ${pairingDays(state.pairingDays)} - " +
-                    "unless Keep JemRec paired is on in Settings."
+                state.pairingKept || state.keepPairedWaiting == true -> stringResource(R.string.setup_pair_lasts_for_good)
+                state.pairingLost -> null
+                else -> pluralStringResource(R.plurals.setup_pair_lasts_days, state.pairingDays, state.pairingDays)
             }
             Text(
-                "The JemRec notification is already waiting for you - if it " +
-                    "slides away, swipe down again.$lasts",
+                listOfNotNull(stringResource(R.string.setup_pair_waiting), lasts).joinToString(" "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -594,11 +551,11 @@ private fun PairingCard(state: UiState, vm: MainViewModel) {
                         Setup.openSettings(context)
                     },
                     enabled = !state.busy,
-                ) { Text("Open settings") }
+                ) { Text(stringResource(R.string.action_open_settings)) }
                 TextButton(
                     onClick = { haptics.tap(); vm.startPairingNotification() },
                     enabled = !state.busy,
-                ) { Text("Show the code field again") }
+                ) { Text(stringResource(R.string.setup_pair_show_field)) }
             }
         }
     }
@@ -613,27 +570,26 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Finish connecting",
+            Text(stringResource(R.string.setup_connect_title),
                 style = MaterialTheme.typography.titleMedium)
             // Not over a Pair again: the pairing was turned away.
             val bothOn = state.usbDebugging != GlobalSettings.Reading.OFF && state.wirelessDebuggingOn
             if (!(bothOn && state.connectOutcome == AdbTransport.ConnectOutcome.REFUSED)) {
                 Text(
-                    "Already paired - JemRec only needs to reach this phone " +
-                        "once. You will not pair again.",
+                    stringResource(R.string.setup_connect_paired),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (!bothOn) {
                 val skin = DeviceSkin.current()
+                val words = words()
                 Steps(
-                    developerOptionsStep(skin, mayBeOff = state.developerOptionsHidden),
+                    developerOptionsStep(skin, words, mayBeOff = state.developerOptionsHidden),
                     debuggingSwitchesStep(
-                        state.usbDebugging, state.wirelessDebuggingOn,
+                        state.usbDebugging, state.wirelessDebuggingOn, words,
                         mayLookOn = true,
                     ),
-                    "Stay on that screen a few seconds so JemRec connects, " +
-                        "then come back here.",
+                    words.get(R.string.setup_connect_stay),
                 )
                 // Start connecting in the BACKGROUND, then open Settings -
                 // so the connect lands while the user is still on the
@@ -645,7 +601,7 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                         vm.reconnect()
                         Setup.openSettings(context)
                     },
-                ) { Text("Open settings") }
+                ) { Text(stringResource(R.string.action_open_settings)) }
             } else {
                 // Both switches on but the session did not open - rarer.
                 // What the last connect found decides the words (#140):
@@ -658,9 +614,7 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                 when (state.connectOutcome) {
                     AdbTransport.ConnectOutcome.REFUSED -> {
                         Text(
-                            "Wireless debugging answers, but turns JemRec away, as it " +
-                                "does once a pairing is deleted. Pair again; nothing " +
-                                "else is lost.",
+                            stringResource(R.string.setup_connect_refused),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         FlowRow(
@@ -670,24 +624,23 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                             Button(
                                 onClick = { haptics.tap(); vm.pairAgain() },
                                 enabled = !state.busy,
-                            ) { Text("Pair again") }
+                            ) { Text(stringResource(R.string.instruction_pair_again)) }
                             CopySetupReport(vm)
                         }
                     }
                     AdbTransport.ConnectOutcome.NOT_FOUND, AdbTransport.ConnectOutcome.UNPROVED -> {
+                        val unproved = state.connectOutcome == AdbTransport.ConnectOutcome.UNPROVED
                         Text(
-                            (if (usbHidden) "Wireless debugging is on" else "Both switches are on") +
-                                (
-                                    if (state.connectOutcome == AdbTransport.ConnectOutcome.UNPROVED) {
-                                        ", and something answers for Wireless debugging, but " +
-                                            "JemRec could not confirm it is this phone's own."
-                                    } else {
-                                        ", but nothing on this phone answers for Wireless debugging."
-                                    }
-                                    ) +
-                                " In Settings, turn Wireless debugging off and " +
-                                "on again" + (if (usbHidden) ", and check that USB debugging is on" else "") +
-                                " - JemRec connects while you are there - then come back.",
+                            stringResource(
+                                when {
+                                    usbHidden && unproved -> R.string.setup_connect_wd_unproved
+                                    usbHidden -> R.string.setup_connect_wd_not_found
+                                    unproved -> R.string.setup_connect_both_unproved
+                                    else -> R.string.setup_connect_both_not_found
+                                },
+                            ) + " " + stringResource(
+                                if (usbHidden) R.string.setup_connect_cycle_check_usb else R.string.setup_connect_cycle,
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         FlowRow(
@@ -702,7 +655,7 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                                     vm.reconnect()
                                     Setup.openSettings(context)
                                 },
-                            ) { Text("Open settings") }
+                            ) { Text(stringResource(R.string.action_open_settings)) }
                             CopySetupReport(vm)
                         }
                     }
@@ -710,14 +663,9 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                         // Keep trying in the background for a while rather
                         // than taking a single shot.
                         Text(
-                            if (usbHidden) {
-                                "Wireless debugging is on, but JemRec could not reach " +
-                                    "this phone just now. Check that USB debugging is on " +
-                                    "too, then tap Try again."
-                            } else {
-                                "Both switches are on, but JemRec could not reach this " +
-                                    "phone just now. Tap Try again."
-                            },
+                            stringResource(
+                                if (usbHidden) R.string.setup_connect_unreached_check_usb else R.string.setup_connect_unreached,
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         FlowRow(
@@ -727,7 +675,7 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
                             FilledTonalButton(
                                 onClick = { haptics.tap(); vm.reconnect() },
                                 enabled = !state.busy,
-                            ) { Text("Try again") }
+                            ) { Text(stringResource(R.string.action_try_again)) }
                             CopySetupReport(vm)
                         }
                     }
@@ -749,7 +697,7 @@ private fun ConnectionCard(state: UiState, vm: MainViewModel) {
 @Composable
 private fun CopySetupReport(vm: MainViewModel) {
     val haptics = LocalHapticFeedback.current
-    TextButton(onClick = { haptics.tap(); vm.copySetupReport() }) { Text("Copy a report") }
+    TextButton(onClick = { haptics.tap(); vm.copySetupReport() }) { Text(stringResource(R.string.copy_report_title)) }
 }
 
 @Composable
@@ -761,7 +709,7 @@ private fun FinishingCard(state: UiState, vm: MainViewModel) {
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val failed = state.finishFailed
+            val failed = state.finishFailedShown
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -769,17 +717,16 @@ private fun FinishingCard(state: UiState, vm: MainViewModel) {
                 // Only while it is working: failed, nothing is until
                 // Try again, and a spinner then said otherwise.
                 if (failed == null || state.busy) CircularProgressIndicator()
-                Text("Almost done", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.setup_finishing_title), style = MaterialTheme.typography.titleMedium)
             }
             if (failed == null) {
                 Text(
-                    "Paired. JemRec is starting the recorder now. This takes a " +
-                        "few seconds, and there is nothing left for you to do.",
+                    stringResource(R.string.setup_finishing),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
                 Text(
-                    "Paired, but starting the recorder did not work: $failed",
+                    stringResource(R.string.setup_finish_failed, failed),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 // Most failures are a switch to turn on first (ShellGrant).
@@ -789,10 +736,10 @@ private fun FinishingCard(state: UiState, vm: MainViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Button(onClick = vm::retryFinish, enabled = !state.busy) { Text("Try again") }
+                    Button(onClick = vm::retryFinish, enabled = !state.busy) { Text(stringResource(R.string.action_try_again)) }
                     TextButton(
                         onClick = { haptics.tap(); Setup.openSettings(context) },
-                    ) { Text("Open settings") }
+                    ) { Text(stringResource(R.string.action_open_settings)) }
                     CopySetupReport(vm)
                 }
             }
@@ -818,11 +765,11 @@ private fun FinishingCard(state: UiState, vm: MainViewModel) {
  * to do about it rather than sending them looking for a screen that is not
  * there.
  */
-private fun developerOptionsStep(skin: DeviceSkin, mayBeOff: Boolean = false): String =
-    "Tap Open settings below and search for Developer options - usually " +
-        "${skin.developerOptionsHint}." +
-        if (mayBeOff) " Not there? Turn them on first: About phone, then tap Build " +
-            "number seven times." else ""
+private fun developerOptionsStep(skin: DeviceSkin, words: Words, mayBeOff: Boolean = false): String =
+    listOfNotNull(
+        words.get(R.string.setup_step_devopts, skin.developerOptionsHint(words)),
+        if (mayBeOff) words.get(R.string.setup_step_devopts_off) else null,
+    ).joinToString(" ")
 
 /**
  * The two debugging switches as ONE step. Both must be on - Wireless debugging
@@ -842,28 +789,23 @@ private fun developerOptionsStep(skin: DeviceSkin, mayBeOff: Boolean = false): S
 private fun debuggingSwitchesStep(
     usb: GlobalSettings.Reading,
     wirelessOn: Boolean,
+    words: Words,
     mayLookOn: Boolean = false,
-): String = buildString {
+): String {
     val usbOff = usb == GlobalSettings.Reading.OFF
     val usbUnknown = usb == GlobalSettings.Reading.UNKNOWN
-    append(
+    return listOfNotNull(
         when {
-            usbOff && !wirelessOn ->
-                "Turn on USB debugging and Wireless debugging - both, in any order. No cable needed."
-            usbOff -> "Turn on USB debugging too - Wireless debugging is already on. No cable needed."
-            usbUnknown && !wirelessOn ->
-                "Turn on Wireless debugging, and USB debugging if it is not on yet - in any " +
-                    "order. No cable needed."
-            usbUnknown -> "Check that USB debugging is on too - Wireless debugging is. No cable needed."
-            else -> "Turn on Wireless debugging too - USB debugging is already on."
-        }
-    )
-    if (mayLookOn) append(" If a switch already looks on, turn it off and on once.")
-    append(
-        " Some phones switch USB debugging off each time Developer options opens - if it is " +
-            "off again when you come back to that screen, turn it on again."
-    )
-    if (!wirelessOn) append(" If asked to allow this network, tick Always allow.")
+            usbOff && !wirelessOn -> R.string.setup_switches_both
+            usbOff -> R.string.setup_switches_usb
+            usbUnknown && !wirelessOn -> R.string.setup_switches_wd_and_usb
+            usbUnknown -> R.string.setup_switches_check_usb
+            else -> R.string.setup_switches_wd
+        },
+        if (mayLookOn) R.string.setup_switches_flip else null,
+        R.string.setup_switches_usb_drops,
+        if (!wirelessOn) R.string.setup_switches_always_allow else null,
+    ).joinToString(" ") { words.get(it) }
 }
 
 /**

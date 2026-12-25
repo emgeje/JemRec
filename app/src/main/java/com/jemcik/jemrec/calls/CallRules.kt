@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.words
 
 /**
  * Whose calls to record: all of them unless the user narrows it down. "Whose
@@ -92,27 +94,33 @@ object CallRules {
      * Whose calls to record, for [number], while its call rings or is dialled
      * (CallTracker): true if kept - or no rules - false if left out, null
      * when it cannot be told: no call log or contacts, or the lookup failed.
+     * [cache] is the call's own, for what else asks who it is (KnownCallers).
      */
-    fun verdict(context: Context, number: String?): Boolean? = when {
+    internal fun verdict(
+        context: Context,
+        number: String?,
+        cache: MutableMap<String, CallLogLookup.Contact> = mutableMapOf(),
+    ): Boolean? = when {
         !active(context) -> true
         !CallLogLookup.granted(context) || !CallLogLookup.photosGranted(context) -> null
-        else -> CallLogLookup.contactFor(context, number, mutableMapOf())
+        else -> CallLogLookup.contactFor(context, number, cache)
             .let { if (it.failed) null else keeps(context, it.ids) }
     }
 
     /**
      * Whether the rules get a say in a recording that began at [startMillis],
      * when it is saved. Not when it was recorded because the user tapped
-     * Record - ask-first mode at the time - since no rule overrides asking for
-     * it. And not without the contacts, which say who is who: the rules stand
-     * down rather than take every contact for a stranger.
+     * Record - ask-first mode at the time, or phone calls switched off since
+     * its question came up - since no rule overrides asking for it. And not
+     * without the contacts, which say who is who: the rules stand down rather
+     * than take every contact for a stranger.
      */
     fun applies(context: Context, startMillis: Long): Boolean {
         if (!active(context)) return false
         if (!CallLogLookup.photosGranted(context)) return false
         val state = CoverageHistory.stateAt(CoverageHistory.read(context), startMillis)
             ?: CoverageHistory.current(context)
-        return state != CoverageHistory.State.ASK_FIRST
+        return state != CoverageHistory.State.ASK_FIRST && state != CoverageHistory.State.PHONE_CALLS_OFF
     }
 
     /**
@@ -187,7 +195,7 @@ object CallRules {
                 if (!cursor.moveToFirst()) return@use null
                 Chosen(
                     key = key,
-                    name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: "Unnamed contact",
+                    name = cursor.getString(0)?.takeIf { it.isNotBlank() } ?: context.words.get(R.string.unnamed_contact),
                     photo = cursor.getString(1)?.takeIf { it.isNotBlank() }?.toUri(),
                 )
             }

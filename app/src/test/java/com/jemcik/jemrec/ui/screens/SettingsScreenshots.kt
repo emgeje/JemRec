@@ -14,9 +14,11 @@ import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.Screen
+import com.jemcik.jemrec.ui.SettingsSpot
 import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -50,7 +52,7 @@ class SettingsScreenshots : ScreenTest() {
      *  restart" brought into view - asked once the row is laid out (review
      *  round 10). */
     @Test fun theBackgroundTapBringsItsRowIntoView() {
-        settings(Fixtures.ready().copy(autoStartLabel = "Auto-launch", revealBackground = true))
+        settings(Fixtures.ready().copy(autoStartLabel = "Auto-launch", settingsSpot = SettingsSpot.BACKGROUND))
         compose.waitForIdle()
         compose.onNodeWithText("Survive a restart").assertIsDisplayed()
     }
@@ -212,6 +214,31 @@ class SettingsScreenshots : ScreenTest() {
         snap("whose-calls-ask-first")
     }
 
+    /** Phone calls off with no messenger on and no answering machine: the row
+     *  is red, and the header's tap brings it into view. */
+    @Test fun phoneCallsOffWithNothingLeftToRecord() {
+        settings(Fixtures.ready().copy(phoneCalls = false, voipEnabled = emptySet(), settingsSpot = SettingsSpot.PHONE_CALLS))
+        compose.onNodeWithText("No call will be recorded").assertIsDisplayed()
+        snap("settings-phone-calls-off-nothing-left")
+    }
+
+    @Test fun phoneCallsOffWithMessengersOn() {
+        settings(Fixtures.ready().copy(phoneCalls = false))
+        compose.onNodeWithText("Not recorded. Messenger calls still are").assertIsDisplayed()
+        snap("settings-phone-calls-off")
+    }
+
+    /** The messengers' own row keeps its plain mark: "only" is the header's. */
+    @Test fun phoneCallsOffDeck() {
+        settings(Fixtures.ready().copy(phoneCalls = false), look = LookChoice(Look.DECK))
+        snap("settings-phone-calls-off-deck")
+    }
+
+    @Test fun phoneCallsOffMultitrack() {
+        settings(Fixtures.ready().copy(phoneCalls = false), look = LookChoice(Look.MULTITRACK))
+        snap("settings-phone-calls-off-multitrack")
+    }
+
     @Test fun whoseCallsWithoutPermission() {
         settings(Fixtures.ready().copy(screen = Screen.WHOSE_CALLS, canReadContacts = false))
         snap("whose-calls-no-permission")
@@ -319,6 +346,8 @@ class SettingsScreenshots : ScreenTest() {
                 enabled = false,
                 offMode = OffMode.ALL_DEBUGGING_OFF,
                 debuggingOff = true,
+                // And the reminder switched off.
+                offReminder = false,
             ),
         )
         snap("when-off-while-off")
@@ -422,6 +451,16 @@ class SettingsScreenshots : ScreenTest() {
     @Test fun diagnosticsInMultitrack() {
         settings(Fixtures.ready().copy(screen = Screen.DIAGNOSTICS, daemonRunning = false), look = LookChoice(Look.MULTITRACK))
         snap("diagnostics-multitrack")
+    }
+
+    /** The answering machine's row at its longest - strangers at once, and
+     *  not tested yet - within three lines, as every row's words. */
+    @Test fun theAnsweringMachinesLongestWordsFit() {
+        val shown = Fixtures.ready().copy(screen = Screen.SETTINGS)
+        show { AppScaffold(shown, viewModel(shown, AnswerUi(enabled = true, greetingSeconds = 6.0, strangersAtOnce = true))) }
+        val words = "After 20 seconds, callers you don't know at once - not tested on this phone yet"
+        compose.onNodeWithText(words).performScrollTo()
+        assertTrue(summaryLines().toString(), summaryLines().single { it.first == words }.second <= 3)
     }
 
     @Test fun fileNamesDialog() {

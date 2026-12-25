@@ -16,9 +16,11 @@ import androidx.core.content.edit
 import com.jemcik.jemrec.Prefs
 import com.jemcik.jemrec.R
 import com.jemcik.jemrec.RecordPromptActivity
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.calls.AfterCall.silenced
 import com.jemcik.jemrec.capture.CallMonitorService
 import com.jemcik.jemrec.hex
+import com.jemcik.jemrec.words
 import java.security.SecureRandom
 
 /**
@@ -75,9 +77,9 @@ object RecordPrompt {
     /** What the prompt says about the call. A messenger call is named by
      *  its app: the daemon cannot tell which way one went, so incoming is
      *  always false for those and would say "outgoing" of every one. */
-    internal fun callText(incoming: Boolean, app: String?): String =
-        app?.let { "${VoipApps.forPackage(it).label} call in progress." }
-            ?: if (incoming) "Incoming call in progress." else "Outgoing call in progress."
+    internal fun callText(incoming: Boolean, app: String?, words: Words): String =
+        app?.let { words.get(R.string.ask_messenger_call, VoipApps.shown(VoipApps.forPackage(it).label, words)) }
+            ?: words.get(if (incoming) R.string.ask_incoming_call else R.string.ask_outgoing_call)
 
     /** Its channel, made at the app's start too (JemRecApp), so it is there
      *  in Android's settings before the first call asks - to be found, and
@@ -85,10 +87,11 @@ object RecordPrompt {
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.deleteChannelWhenSafe(LEGACY_CHANNEL_ID)
+        val words = context.words
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Record this call?",
+                words.get(R.string.ask_title),
                 // HIGH is what makes it a banner rather than a line in the
                 // shade, which matters when the user has a phone at their ear
                 // and a few seconds to decide.
@@ -101,7 +104,7 @@ object RecordPrompt {
                 setShowBadge(false)
                 enableVibration(true)
                 vibrationPattern = VIBRATION
-                description = "Asked at the start of a call when automatic recording is off"
+                description = words.get(R.string.ask_channel_about)
             }
         )
     }
@@ -131,9 +134,10 @@ object RecordPrompt {
         ensureChannel(context)
         val awake = context.getSystemService(PowerManager::class.java).isInteractive
         val overTheCall = button(ticket) && awake
+        val words = context.words
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setContentTitle("Record this call?")
-            .setContentText(callText(incoming, app))
+            .setContentTitle(words.get(R.string.ask_title))
+            .setContentText(callText(incoming, app, words))
             .setSmallIcon(R.drawable.ic_notify_mic)
             .setCategory(Notification.CATEGORY_EVENT)
             // The banner otherwise vanishes after five seconds (SystemUI's
@@ -153,9 +157,9 @@ object RecordPrompt {
                     setFullScreenIntent(fullScreen(context, incoming, ticket, app), true)
                 }
             }
-            .addAction(action(context, "Record", R.drawable.ic_notify_mic, CallMonitorService.ACTION_RECORD_NOW, incoming, ticket))
+            .addAction(action(context, words.get(R.string.ask_record), R.drawable.ic_notify_mic, CallMonitorService.ACTION_RECORD_NOW, incoming, ticket))
             // The close mark, as the app's own Not now (CallButtonPill).
-            .addAction(action(context, "Not now", R.drawable.ic_notify_close, CallMonitorService.ACTION_DECLINE, incoming, ticket))
+            .addAction(action(context, words.get(R.string.action_not_now), R.drawable.ic_notify_close, CallMonitorService.ACTION_DECLINE, incoming, ticket))
             // A tap anywhere else on it opens the question's window - which a
             // tap did by the full-screen intent alone, SystemUI's way where a
             // notification has no other (StatusBarNotificationActivityStarter),
@@ -295,7 +299,7 @@ object RecordPrompt {
 
     /** The call's own notification's Record (CallMonitorService). */
     fun keptRecord(context: Context, ticket: String): Notification.Action =
-        action(context, "Record", R.drawable.ic_notify_mic, CallMonitorService.ACTION_RECORD_NOW, incoming = false, ticket, KEPT_RECORD_REQUEST)
+        action(context, context.words.get(R.string.ask_record), R.drawable.ic_notify_mic, CallMonitorService.ACTION_RECORD_NOW, incoming = false, ticket, KEPT_RECORD_REQUEST)
 
     private fun mintTicket(context: Context): String = synchronized(this) {
         val ticket = hex(ByteArray(16).also { random.nextBytes(it) })

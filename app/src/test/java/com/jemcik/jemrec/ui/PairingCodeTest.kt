@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /** What the reply field's text becomes before it is sent to adbd as a pairing code. */
 class PairingCodeTest {
 
@@ -18,9 +20,9 @@ class PairingCodeTest {
     /** The service stopped at Android's cap: its own "timed out" words
      *  stand, not "Something went wrong: Job was cancelled" over them. */
     @Test fun aCancelledPairingSaysNothingOverTheTimeout() {
-        assertNull(failureText(kotlinx.coroutines.CancellationException("Job was cancelled")))
-        assertNull(failureText(kotlin.coroutines.cancellation.CancellationException("cut")))
-        assertEquals("Something went wrong: refused", failureText(java.io.IOException("refused")))
+        assertNull(failureText(kotlinx.coroutines.CancellationException("Job was cancelled"), en))
+        assertNull(failureText(kotlin.coroutines.cancellation.CancellationException("cut"), en))
+        assertEquals("Something went wrong: refused", failureText(java.io.IOException("refused"), en))
     }
 
     /** Out of time while pairing, connecting, or in setup's last step
@@ -28,17 +30,17 @@ class PairingCodeTest {
     @Test fun runningOutOfTimeSaysWhereItWas() {
         assertEquals(
             "Pairing did not finish in time. Reopen the dialog for a fresh code and try again.",
-            timedOut(PairingService.Stage.PAIRING),
+            timedOut(PairingService.Stage.PAIRING, en),
         )
         assertEquals(
             "Paired! I could not connect in time. Reopen JemRec to finish - it " +
                 "will say which switch to turn on. No need to pair again.",
-            timedOut(PairingService.Stage.CONNECTING),
+            timedOut(PairingService.Stage.CONNECTING, en),
         )
         assertEquals(
             "Paired, but setup did not finish in time. Reopen JemRec - it will finish " +
                 "on its own. No need to pair again.",
-            timedOut(PairingService.Stage.FINISHING),
+            timedOut(PairingService.Stage.FINISHING, en),
         )
     }
 

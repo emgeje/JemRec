@@ -101,7 +101,7 @@ class SettingSendsTest {
             val screen = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             val outliving = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             val state = MutableStateFlow(UiState())
-            val actions = Actions(state, screen, ActionLog(state), outliving)
+            val actions = Actions(state, screen, ActionLog(state) { com.jemcik.jemrec.XmlWords.english }, outliving)
             runBlocking {
                 val revive = async(Dispatchers.IO) { DaemonClient.setQuality(context) }
                 assertTrue(held.await(5, TimeUnit.SECONDS))

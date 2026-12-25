@@ -42,7 +42,7 @@ class UsbDefaultTest {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(on)
 
     private fun told() = shadowOf(app.getSystemService(NotificationManager::class.java))
-        .allNotifications.count { it.extras.getString("android.title") == UsbDefault.TITLE }
+        .allNotifications.count { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE) }
 
     private fun setUpAndOn() {
         com.jemcik.jemrec.setup.Setup.markComplete(app)
@@ -60,14 +60,14 @@ class UsbDefaultTest {
 
     /** Named as Developer options lists them. */
     @Test fun eachModeIsNamedAsSettingsNamesIt() {
-        assertEquals("File transfer", UsbDefault.name(mtp))
-        assertEquals("PTP", UsbDefault.name(ptp))
-        assertEquals("USB tethering", UsbDefault.name(UsbDefault.FUNCTION_RNDIS))
-        assertEquals("USB tethering", UsbDefault.name(UsbDefault.FUNCTION_NCM))
-        assertEquals("MIDI", UsbDefault.name(UsbDefault.FUNCTION_MIDI))
-        assertEquals("Webcam", UsbDefault.name(UsbDefault.FUNCTION_UVC))
-        assertEquals("a data mode", UsbDefault.name(1L shl 6))
-        assertEquals("No data transfer", UsbDefault.name(0L))
+        assertEquals("File transfer", UsbDefault.name(mtp, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("PTP", UsbDefault.name(ptp, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("USB tethering", UsbDefault.name(UsbDefault.FUNCTION_RNDIS, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("USB tethering", UsbDefault.name(UsbDefault.FUNCTION_NCM, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("MIDI", UsbDefault.name(UsbDefault.FUNCTION_MIDI, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("Webcam", UsbDefault.name(UsbDefault.FUNCTION_UVC, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("a data mode", UsbDefault.name(1L shl 6, com.jemcik.jemrec.XmlWords.english))
+        assertEquals("No data transfer", UsbDefault.name(0L, com.jemcik.jemrec.XmlWords.english))
     }
 
     /** Rows 1-3: said only for a data mode with a secure lock. Nothing read
@@ -136,9 +136,9 @@ class UsbDefaultTest {
         assertFalse(UsbDefault.didNotStay(app, 0L))
         UsbDefault.keep(app, mtp)
         assertTrue(UsbDefault.didNotStay(app, mtp))
-        assertTrue(UsbDefault.words(mtp, didNotStay = true).endsWith(
+        assertTrue(UsbDefault.words(mtp, didNotStay = true, com.jemcik.jemrec.XmlWords.english).endsWith(
             "To set it by hand: Developer options, Default USB configuration, No data transfer."))
-        assertFalse(UsbDefault.words(mtp, didNotStay = false).contains("by hand"))
+        assertFalse(UsbDefault.words(mtp, didNotStay = false, com.jemcik.jemrec.XmlWords.english).contains("by hand"))
         UsbDefault.keep(app, 0L)
         UsbDefault.keep(app, mtp)
         assertFalse("forgotten once none was read", UsbDefault.didNotStay(app, mtp))
@@ -154,12 +154,12 @@ class UsbDefaultTest {
         assertEquals(UsbDefault.Outcome.NONE_ALREADY, UsbDefault.outcomeOf(DaemonClient.UsbDefaultReply.Default(0L)))
         assertEquals(UsbDefault.Outcome.UNREADABLE, UsbDefault.outcomeOf(DaemonClient.UsbDefaultReply.Default(mtp)))
         assertEquals(UsbDefault.Outcome.NO_ANSWER, UsbDefault.outcomeOf(null))
-        assertEquals("Not during a call, or while a recording is saved: try again in a moment", UsbDefault.said(UsbDefault.Outcome.BUSY, null))
+        assertEquals("Not during a call, or while a recording is saved: try again in a moment", UsbDefault.said(UsbDefault.Outcome.BUSY, null, com.jemcik.jemrec.XmlWords.english))
     }
 
     /** The words name the mode and what it costs. */
     @Test fun itsWordsNameTheModeAndTheCost() {
-        val words = UsbDefault.words(mtp, didNotStay = false)
+        val words = UsbDefault.words(mtp, didNotStay = false, com.jemcik.jemrec.XmlWords.english)
         assertTrue(words.startsWith("Developer options' Default USB configuration is File transfer."))
         assertTrue(words.contains("Calls while the phone is locked can go unrecorded"))
         assertTrue(words.contains("until you choose File transfer in the USB notification"))
@@ -183,9 +183,33 @@ class UsbDefaultTest {
     }
 
     private fun told(name: String) = shadowOf(app.getSystemService(NotificationManager::class.java))
-        .allNotifications.filter { it.extras.getString("android.title") == UsbDefault.TITLE }
+        .allNotifications.filter { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE) }
         .map { it.extras.getCharSequence("android.text").toString() to (it.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0) }
         .also { assertTrue("$name: one notification at most", it.size <= 1) }
+
+    /** Told in English, then the app's language changed: its words are
+     *  kept in English (KEY_TOLD), so nothing is said again - in the app's
+     *  language they differed, and it was posted anew. Said afresh, it is
+     *  in the new language. */
+    @Test fun aChangeOfLanguageSaysNothingAgain() {
+        setUpAndOn()
+        UsbDefault.keep(app, mtp)
+        UsbDefault.tellIfAtRisk(app)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val posted = shadowOf(manager).allNotifications.single()
+        RuntimeEnvironment.setQualifiers("hu")
+        UsbDefault.tellIfAtRisk(app)
+        assertTrue("not posted again", shadowOf(manager).allNotifications.single() === posted)
+        manager.cancelAll()
+        UsbDefault.keep(app, 0L)
+        UsbDefault.tellIfAtRisk(app)
+        UsbDefault.keep(app, mtp)
+        UsbDefault.tellIfAtRisk(app)
+        assertEquals(
+            "A telefon lezárása leállítja a felvevőt",
+            shadowOf(manager).allNotifications.single().extras.getString("android.title"),
+        )
+    }
 
     /** Review round 1: told for File transfer, the default now PTP - said
      *  again in place, quietly, while it is up. */
@@ -230,7 +254,7 @@ class UsbDefaultTest {
     }
 
     private fun aBuilt() = com.jemcik.jemrec.calls.AfterCall.problem(
-        app, UsbDefault.TITLE, "built before the lock",
+        app, com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE), "built before the lock",
         android.app.PendingIntent.getActivity(app, 0, android.content.Intent(), android.app.PendingIntent.FLAG_IMMUTABLE),
     ).build()
 
@@ -241,7 +265,7 @@ class UsbDefaultTest {
     @Test fun aTellingPastItsLookReadsItsPreferencesAgain() {
         setUpAndOn()
         UsbDefault.keep(app, mtp)
-        val words = UsbDefault.words(mtp, didNotStay = false)
+        val words = UsbDefault.words(mtp, didNotStay = false, com.jemcik.jemrec.XmlWords.english)
         com.jemcik.jemrec.recorder.RecorderSwitch.set(app, false)
         UsbDefault.postLocked(app, mtp, words, null, aBuilt())
         assertEquals("switched off since", 0, told())
@@ -254,7 +278,7 @@ class UsbDefaultTest {
         UsbDefault.keep(app, mtp)
         UsbDefault.postLocked(app, mtp, words, null, aBuilt())
         assertEquals("other words since", 0, told())
-        UsbDefault.postLocked(app, mtp, UsbDefault.words(mtp, didNotStay = true), null, aBuilt())
+        UsbDefault.postLocked(app, mtp, UsbDefault.words(mtp, didNotStay = true, com.jemcik.jemrec.XmlWords.english), null, aBuilt())
         assertEquals("nothing changed since: said", 1, told())
     }
 
@@ -264,7 +288,7 @@ class UsbDefaultTest {
     @Test fun aTellingToldOrPutAwaySinceItsLookPostsNothing() {
         setUpAndOn()
         UsbDefault.keep(app, mtp)
-        val words = UsbDefault.words(mtp, didNotStay = false)
+        val words = UsbDefault.words(mtp, didNotStay = false, com.jemcik.jemrec.XmlWords.english)
         val notifications = app.getSystemService(NotificationManager::class.java)
         UsbDefault.postLocked(app, mtp, words, null, aBuilt())
         assertEquals(1, told())
@@ -298,11 +322,11 @@ class UsbDefaultTest {
      *  moment" that no retry answers. */
     @Test fun aFailedStartIsSaidAsStartRecorderSaysIt() {
         (com.jemcik.jemrec.recorder.RecorderHealth.Problem.entries + null).forEach { cause ->
-            assertEquals(com.jemcik.jemrec.ui.couldNotStart(cause), UsbDefault.said(UsbDefault.Outcome.NOT_STARTED, cause))
+            assertEquals(com.jemcik.jemrec.ui.couldNotStart(cause, com.jemcik.jemrec.XmlWords.english), UsbDefault.said(UsbDefault.Outcome.NOT_STARTED, cause, com.jemcik.jemrec.XmlWords.english))
         }
         assertEquals(
             "could not start the recorder: Android has not allowed Wireless debugging on this Wi-Fi",
-            UsbDefault.said(UsbDefault.Outcome.NOT_STARTED, com.jemcik.jemrec.recorder.RecorderHealth.Problem.NETWORK_NOT_ALLOWED),
+            UsbDefault.said(UsbDefault.Outcome.NOT_STARTED, com.jemcik.jemrec.recorder.RecorderHealth.Problem.NETWORK_NOT_ALLOWED, com.jemcik.jemrec.XmlWords.english),
         )
     }
 
@@ -359,9 +383,9 @@ class UsbDefaultTest {
         UsbDefault.keep(app, mtp)
         UsbDefault.tellIfAtRisk(app)
         val posted = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
-            .single { it.extras.getString("android.title") == UsbDefault.TITLE }
+            .single { it.extras.getString("android.title") == com.jemcik.jemrec.XmlWords.english.get(UsbDefault.TITLE) }
         val action = posted.actions.single()
-        assertEquals(UsbDefault.ACTION, action.title.toString())
+        assertEquals(com.jemcik.jemrec.XmlWords.english.get(UsbDefault.ACTION), action.title.toString())
         val intent = shadowOf(action.actionIntent).savedIntent
         assertEquals(app.packageName, intent.component?.packageName)
         assertEquals("USB_DEFAULT_NONE", intent.getStringExtra("link"))

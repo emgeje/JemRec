@@ -670,6 +670,101 @@ class RecordingSaverTest {
         assertEquals(listOf(file), fakes.deleted)
     }
 
+    /** A call that rang as the one before ended, in the file of that one -
+     *  Android 16 with the ringer silent - and picked up seconds later:
+     *  each saved. */
+    @Test fun aCallThatRangAsTheOneBeforeEndedIsSavedFromItsFile() {
+        track(CallTracking.Tracked(t - 10_000, true, "+380501111111", listOf(t), t + 8_000))
+        track(CallTracking.Tracked(t + 8_300, true, "+380502222222", listOf(t + 13_000), t + 20_000))
+        val file = recfile()
+        fakes.files[file] = stream(1_000)
+        save(file) as Outcome.Saved
+        assertEquals(listOf(t to 8, t + 13_000 to 7), ledger().recordings.map { it.startMillis to it.seconds }.sortedBy { it.first })
+    }
+
+    /** ...and one with a file of its own, being written as the one before is
+     *  saved: that one's alone, and left out by the rules, nothing of it is
+     *  saved, and nothing called a recording with no audio. */
+    @Test fun aCallWithAFileOfItsOwnIsNotSavedFromTheOneBefore() {
+        ruled(number = "+380502222222", at = t + 8_300).known["+380502222222"] = 7L to "Mum"
+        track(CallTracking.Tracked(t - 10_000, true, "+380501111111", listOf(t), t + 8_000))
+        track(CallTracking.Tracked(t + 8_300, true, "+380502222222", listOf(t + 8_500), 0L))
+        val file = recfile()
+        fakes.files[file] = stream(400)
+        fakes.listing = listOf(file)
+        fakes.listingOpen = listOf(recfile(at = t + 8_566))
+        assertEquals(Outcome.Skipped, save(file))
+        assertTrue(fakes.published.isEmpty())
+        assertEquals(listOf(t), ledger().accounted.map { it.startMillis })
+        assertEquals(listOf(file), fakes.deleted)
+    }
+
+    /** A call the rules leave out, dialled after the recorder came back in
+     *  the middle of another: in the second of that one's two files, and the
+     *  first one's save, which finds it by Telecom's account, notes it by its
+     *  own start. Taken for a recording of its own, it stayed inside the kept
+     *  call's (review of 1.20's fixes). */
+    @Test fun aCallLeftOutOfTheFirstFileIsLeftOutOfTheSecond() {
+        ruled(number = "+380501111111").known["+380501111111"] = 7L to "Mum"
+        track(CallTracking.Tracked(t - 10_000, true, "+380501111111", listOf(t, t + 16_000), t + 20_000))
+        val dialled = CallTracking.Tracked(t + 10_000, false, "+380502222222", listOf(t + 11_000), t + 15_000)
+        track(dialled)
+        val first = recfile()
+        fakes.files[first] = stream(250)
+        assertTrue(save(first) is Outcome.Saved)
+        assertEquals(listOf(dialled.id), ledger().skipped.map { it.startMillis })
+
+        val second = recfile(at = t + 6_000, tag = "_joined")
+        fakes.files[second] = stream(700)
+        val saved = save(second, part = true) as Outcome.Saved
+
+        // Up to the other call's answer, and from this one taken up again.
+        assertArrayEquals(content(0 until 250) + content(500 until 700), fakes.file(saved.name).readBytes())
+    }
+
+    /** A message's caller who said nothing, and had gone before the call that
+     *  rang meanwhile was picked up: that one is saved, and this one is noted
+     *  as the machine's, not left for the missed-call check to tell of. */
+    @Test fun aWordlessMessageBeforeACallPickedUpIsAccountedFor() {
+        track(CallTracking.Tracked(t - 10_000, true, "+380501111111", listOf(t), t + 8_000))
+        track(CallTracking.Tracked(t + 7_000, true, "+380502222222", listOf(t + 13_000), t + 20_000))
+        val file = recfile(tag = "_from12500")
+        fakes.files[file] = stream(1_000)
+        assertTrue(save(file) is Outcome.Saved)
+        assertEquals(listOf(t + 13_000), ledger().recordings.map { it.startMillis })
+        assertEquals(listOf(t), ledger().greetingHangUps.map { it.startMillis })
+    }
+
+    /** ...and noted only once every call picked up is saved: the next
+     *  collection took the file for saved before, and deleted it with the one
+     *  that was not. */
+    @Test fun aWordlessMessageIsNotNotedWhileACallOfItsFileIsUnsaved() {
+        track(CallTracking.Tracked(t - 10_000, true, "+380501111111", listOf(t), t + 8_000))
+        track(CallTracking.Tracked(t + 7_000, true, "+380502222222", listOf(t + 13_000), t + 20_000))
+        track(CallTracking.Tracked(t + 14_000, true, "+380503333333", listOf(t + 16_000), t + 18_000))
+        val file = recfile(tag = "_from12500")
+        fakes.files[file] = stream(1_000)
+        fakes.unpublishable = setOf(dateName(t + 16_000, true))
+        save(file)
+        assertTrue(ledger().accounted.isEmpty())
+        assertTrue(fakes.deleted.isEmpty())
+        fakes.unpublishable = emptySet()
+        save(file)
+        assertEquals(setOf(t + 13_000, t + 16_000), ledger().recordings.map { it.startMillis }.toSet())
+        assertEquals(listOf(t), ledger().greetingHangUps.map { it.startMillis })
+    }
+
+    /** ...and one who said something is saved beside it. */
+    @Test fun aMessageBeforeACallPickedUpIsSavedBesideIt() {
+        track(CallTracking.Tracked(t - 10_000, true, "+380501111111", listOf(t), t + 8_000))
+        track(CallTracking.Tracked(t + 7_000, true, "+380502222222", listOf(t + 13_000), t + 20_000))
+        val file = recfile(tag = "_from4000")
+        fakes.files[file] = stream(1_000)
+        assertTrue(save(file) is Outcome.Saved)
+        assertEquals(setOf(t, t + 13_000), ledger().recordings.map { it.startMillis }.toSet())
+        assertTrue(ledger().greetingHangUps.isEmpty())
+    }
+
     /** ...and a kept part with no audio in it: the file goes, and the
      *  left-out call is noted as it goes. */
     @Test fun aKeptPartWithNoAudioNotesTheLeftOutCallAsTheFileGoes() {
@@ -940,7 +1035,7 @@ class RecordingSaverTest {
     @Test fun aRecorderThatCannotBeReachedKeepsItsCopy() {
         fakes.unreachable = true
         val file = recfile()
-        assertEquals(Outcome.Failed("The recorder could not be reached."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_unreachable), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(logged("save: cannot reach the daemon for $file, will retry"))
     }
@@ -1009,7 +1104,7 @@ class RecordingSaverTest {
         fakes.lengthFirst = false
         val file = recfile()
         fakes.files[file] = stream(10, tail = { outOfStep() })
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertEquals(fakes.opened, fakes.abandoned)
         assertTrue(fakes.published.isEmpty())
@@ -1027,7 +1122,7 @@ class RecordingSaverTest {
         fakes.files[file] = whole
         // 8 bytes of length, then all but the last packet and a half.
         fakes.cutAfter = 8 + whole.size - 20
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(fakes.published.isEmpty())
         assertEquals(fakes.opened, fakes.abandoned)
@@ -1042,7 +1137,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         fakes.cutAfter = 5
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
     }
 
@@ -1050,7 +1145,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         fakes.cutAfter = 8 + 4
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
     }
 
@@ -1066,7 +1161,7 @@ class RecordingSaverTest {
             val file = recfile(at = t + cut * 60_000L)
             fakes.files[file] = stream(10)
             fakes.cutAfter = cut
-            assertEquals("cut after $cut", Outcome.Failed("Something went wrong while saving it."), save(file))
+            assertEquals("cut after $cut", Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
             assertTrue(fakes.deleted.isEmpty())
             fakes.files.remove(file)
         }
@@ -1080,7 +1175,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.files[file] = stream(10)
         fakes.cutAfter = 0
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
     }
 
@@ -1365,10 +1460,10 @@ class RecordingSaverTest {
         val file = recfile()
         val manager = context.getSystemService(NotificationManager::class.java)
         runBlocking {
-            AfterSave.react(context, Outcome.Failed("Is the storage full?"), file, true, AfterSave.Collector.HANG_UP) {
+            AfterSave.react(context, Outcome.Failed(com.jemcik.jemrec.R.string.save_unreachable), file, true, AfterSave.Collector.HANG_UP) {
                 AfterCall.postNotRecorded(context, it)
             }
-            AfterSave.react(context, Outcome.Failed("x"), recfile(at = t - 600_000), true, AfterSave.Collector.PART_LATER) {}
+            AfterSave.react(context, Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), recfile(at = t - 600_000), true, AfterSave.Collector.PART_LATER) {}
         }
         assertNotNull(shadowOf(manager).getNotification(31))
         fakes.listing = listOf(file)
@@ -1448,7 +1543,7 @@ class RecordingSaverTest {
         fakes.nowhere = true
         val file = recfile()
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("There was nowhere to save it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_nowhere), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(announced.isEmpty())
     }
@@ -1467,7 +1562,7 @@ class RecordingSaverTest {
         fakes.writerFails = true
         val file = recfile()
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertEquals(fakes.opened, fakes.abandoned)
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(workFiles().isEmpty())
@@ -1525,7 +1620,7 @@ class RecordingSaverTest {
         fakes.finishes = false
         val file = recfile()
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("The recording could not be written. Is the storage full?"), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_not_written), save(file))
         assertEquals(fakes.opened, fakes.abandoned)
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(logged("save: a file from $file could not be finished; keeping the daemon's copy"))
@@ -1536,7 +1631,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.unwritable = setOf(dateName(t, true))
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("The recording could not be written. Is the storage full?"), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_not_written), save(file))
         assertTrue(logged("save: a file from $file could not be copied into place"))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(workFiles().isEmpty())
@@ -1546,7 +1641,7 @@ class RecordingSaverTest {
         val file = recfile()
         fakes.unpublishable = setOf(dateName(t, true))
         fakes.files[file] = stream(10)
-        assertEquals(Outcome.Failed("The recording could not be written."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_unpublished), save(file))
         assertEquals(listOf(dateName(t, true)), fakes.abandoned)
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(logged("save: a file from $file could not be published"))
@@ -1792,7 +1887,7 @@ class RecordingSaverTest {
             // Tells that post nothing: Android not listing the alert yet.
             AfterSave.reactToCall(
                 context,
-                listOf(Triple(part, true, Outcome.Failed("x")), Triple(own, true, Outcome.Failed("y"))),
+                listOf(Triple(part, true, Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off)), Triple(own, true, Outcome.Failed(com.jemcik.jemrec.R.string.save_unreachable))),
                 own, AfterSave.Collector.HANG_UP, {}, partTell = {},
             )
         }
@@ -1866,7 +1961,7 @@ class RecordingSaverTest {
         val whole = stream(50, tail = { writeLong(7); writeInt(Int.MAX_VALUE); write(ByteArray(300) { 5 }) })
         fakes.files[file] = whole
         fakes.cutAfter = 8 + whole.size - 100
-        assertEquals(Outcome.Failed("Something went wrong while saving it."), save(file))
+        assertEquals(Outcome.Failed(com.jemcik.jemrec.R.string.save_broke_off), save(file))
         assertTrue(fakes.deleted.isEmpty())
         assertTrue(fakes.published.isEmpty())
     }

@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import com.jemcik.jemrec.XmlWords
 import com.jemcik.jemrec.answering.Greeting
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,7 +131,7 @@ class SessionPlayerTest {
     private val engine = Engine()
     private val focus = Focus()
     private var bothEars = true
-    private val player = SessionPlayer(Looper.getMainLooper(), engine, focus, bothEars = { bothEars })
+    private val player = SessionPlayer(Looper.getMainLooper(), engine, focus, bothEars = { bothEars }, words = { XmlWords.english })
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -200,7 +201,7 @@ class SessionPlayerTest {
      *  notification's Play included - as over the loudspeaker it would go into
      *  the greeting; and the audio is not even asked for. */
     @Test fun whileAGreetingIsRecordedItDoesNotPlay() {
-        val taking = SessionPlayer(Looper.getMainLooper(), engine, focus, bothEars = { bothEars }, mayPlay = { false })
+        val taking = SessionPlayer(Looper.getMainLooper(), engine, focus, bothEars = { bothEars }, mayPlay = { false }, words = { XmlWords.english })
         taking.setMediaItem(
             MediaItem.Builder().setMediaId("a.ogg").setUri("file:///recordings/a.ogg").build(),
         )

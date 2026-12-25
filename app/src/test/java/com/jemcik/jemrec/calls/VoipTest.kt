@@ -165,7 +165,7 @@ class VoipTest {
             assertEquals("Telegram", app.label)
             assertEquals("telegram", app.tag)
             // The prompt, and a notification naming the app, as for Play's.
-            assertEquals("Telegram call in progress.", RecordPrompt.callText(true, app.pkg))
+            assertEquals("Telegram call in progress.", RecordPrompt.callText(true, app.pkg, com.jemcik.jemrec.XmlWords.english))
             assertNull(VoipCallNotes.clean("Ongoing Telegram call", app.label))
             assertEquals("telegram", VoipApps.forRecfile("jemrec_rec_1_voip-${app.pkg}.dat")?.tag)
         }
@@ -191,7 +191,7 @@ class VoipTest {
         for (app in builds) {
             assertEquals("imo", app.label)
             assertEquals("imo", app.tag)
-            assertEquals("imo call in progress.", RecordPrompt.callText(true, app.pkg))
+            assertEquals("imo call in progress.", RecordPrompt.callText(true, app.pkg, com.jemcik.jemrec.XmlWords.english))
             assertNull(VoipCallNotes.clean("imo call", app.label))
         }
     }
@@ -235,7 +235,7 @@ class VoipTest {
                 "us.zoom.videomeetings" to "May not be recorded with Original sound for musicians on",
                 "com.tencent.mm" to "After a WeChat stream or screen share: only your side, until a restart",
             ),
-            VoipApps.KNOWN.filter { it.note != null }.associate { it.pkg to it.note },
+            VoipApps.KNOWN.filter { it.note != null }.associate { it.pkg to com.jemcik.jemrec.XmlWords.english.get(it.note!!) },
         )
     }
 

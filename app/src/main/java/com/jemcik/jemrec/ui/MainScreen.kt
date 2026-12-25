@@ -1,6 +1,7 @@
 package com.jemcik.jemrec.ui
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -48,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -61,6 +63,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.answering.GreetingFile
 import com.jemcik.jemrec.calls.CallLogLookup
 import com.jemcik.jemrec.capture.CaptureDaemon
 import com.jemcik.jemrec.recordings.RecordingLibrary
@@ -208,9 +212,9 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppScaffold(state: UiState, vm: MainViewModel) {
-    // The call log and the contacts, asked for from four places - the
-    // Recordings tab's offer, the Calls tab, Settings and Whose calls -
-    // through one request, registered here above them all: the answer is
+    // The call log and the contacts, asked for from five places - the
+    // Recordings tab's offer, the Calls tab, Settings, Whose calls and the
+    // answering machine - through one request, registered here above them all: the answer is
     // read back from Android in each case (onCallLogResult).
     val callLogPermission = rememberPermissionRequest { vm.onCallLogResult() }
     val askForCallLog = { callLogPermission.launch(CallLogLookup.PERMISSIONS) }
@@ -223,14 +227,39 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> if (uri != null) vm.onFolderChosen(uri) }
-    val pickFolder: (android.net.Uri?) -> Unit = { start -> folderPicker.launch(start) }
+    // Each picker is another app's, and a phone may have it missing or
+    // switched off: Android throws then, and the tap ended JemRec.
+    val choose: (Int, () -> Unit) -> Unit = { what, open ->
+        try {
+            open()
+        } catch (_: ActivityNotFoundException) {
+            vm.noAppToChoose(what)
+        }
+    }
+    val pickFolder: (android.net.Uri?) -> Unit = { start -> choose(R.string.no_app_folder) { folderPicker.launch(start) } }
     // A notification's Choose again (DeepLink.Kind.CHOOSE_FOLDER).
     LaunchedEffect(vm) { vm.folderPickRequests.collect { start -> pickFolder(start) } }
     // And Whose calls' contact picker, for the same reason.
     val contactPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickContact(),
     ) { uri -> if (uri != null) vm.addRuleContact(uri) }
-    val pickContact = { contactPicker.launch(null) }
+    val pickContact = { choose(R.string.no_app_contact) { contactPicker.launch(null) } }
+    // And the answering machine's, for a greeting from an audio file.
+    val greetingPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.answer.useFile(uri) }
+    val pickGreeting = { choose(R.string.no_app_file) { greetingPicker.launch(GreetingFile.TYPES) } }
+    // And Export or import settings' two. Opened with every type: a file
+    // sent through a messenger or a cloud can come back without its own, and
+    // Android's picker greys what does not match. What is in it decides.
+    val settingsSaver = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(SettingsFile.TYPE),
+    ) { uri -> if (uri != null) vm.settingsFile.export(uri) }
+    val settingsPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.settingsFile.open(uri) }
+    val saveSettings = { choose(R.string.no_app_place) { settingsSaver.launch(settingsFileName()) } }
+    val pickSettings = { choose(R.string.no_app_file) { settingsPicker.launch(arrayOf("*/*")) } }
     // The record control's question, when turning off would leave JemRec
     // needing Wi-Fi it has not got (MainViewModel.toggleRecording). Here, not
     // in MainScreen, so the screen tests draw it as the app does.
@@ -448,8 +477,9 @@ internal fun AppScaffold(state: UiState, vm: MainViewModel) {
                             Screen.WHOSE_CALLS -> WhoseCallsScreen(state, vm, askForCallLog, pickContact)
                             Screen.MESSENGER_CALLS -> MessengerCallsScreen(state, vm)
                             Screen.DIAGNOSTICS -> DiagnosticsScreen(state, vm)
-                            Screen.ANSWERING_MACHINE -> AnsweringMachineScreen(state, vm)
+                            Screen.ANSWERING_MACHINE -> AnsweringMachineScreen(state, vm, askForCallLog, pickGreeting)
                             Screen.WHEN_OFF -> WhenOffScreen(state, vm)
+                            Screen.SETTINGS_FILE -> SettingsFileScreen(state, vm, askForCallLog, saveSettings, pickSettings, pickFolder)
                             else -> SettingsScreen(state, vm, askForCallLog, pickFolder)
                         }
                     }
@@ -513,14 +543,15 @@ internal fun AppHeader(state: UiState, vm: MainViewModel, panel: (@Composable ()
     }
     SettingsBar(
         title = when (state.screen) {
-            Screen.WHOSE_CALLS -> "Whose calls to record"
-            Screen.MESSENGER_CALLS -> "Messenger calls"
-            Screen.DIAGNOSTICS -> "Diagnostics"
-            Screen.ANSWERING_MACHINE -> "Answering machine"
-            Screen.TRASH -> "Recently deleted"
-            Screen.THEME -> "Theme"
-            Screen.WHEN_OFF -> "When JemRec is off"
-            else -> "Settings"
+            Screen.WHOSE_CALLS -> stringResource(R.string.whose_calls_title)
+            Screen.MESSENGER_CALLS -> stringResource(R.string.messenger_calls_title)
+            Screen.DIAGNOSTICS -> stringResource(R.string.diagnostics_title)
+            Screen.ANSWERING_MACHINE -> stringResource(R.string.answering_machine_title)
+            Screen.TRASH -> stringResource(R.string.trash_title)
+            Screen.THEME -> stringResource(R.string.theme_title)
+            Screen.WHEN_OFF -> stringResource(R.string.when_off_title)
+            Screen.SETTINGS_FILE -> stringResource(R.string.settings_file_title)
+            else -> stringResource(R.string.settings)
         },
         busy = state.busy,
         onBack = { haptics.tap(); vm.back() },

@@ -3,6 +3,8 @@ package com.jemcik.jemrec.calls
 import android.content.Context
 import android.database.Cursor
 import android.provider.CallLog
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.words
 
 /**
  * The phone's call log, row by row, for every query JemRec makes of it: each
@@ -12,9 +14,6 @@ import android.provider.CallLog
  */
 internal object CallLogRows {
 
-    /** What a person sees for a call with neither a name nor a number: a
-     *  withheld number is still worth saying so. */
-    const val UNKNOWN = "Unknown number"
 
     /**
      * A call the answering machine took and the user never did, as the
@@ -54,13 +53,16 @@ internal object CallLogRows {
         val name: String?,
         val country: String?,
         val logged: Long = 0L,
+        /** What a person sees for a call with neither a name nor a number,
+         *  in the app's words: a withheld number is still worth saying so. */
+        val unknown: String,
     ) {
         /** An incoming call answered: INCOMING, or the machine's
          *  (answeredByMachine). */
         val incoming: Boolean get() = type == CallLog.Calls.INCOMING_TYPE || answeredByMachine(type, seconds)
 
         /** A name is what a person recognises; the number is the fallback. */
-        val label: String get() = name ?: number ?: UNKNOWN
+        val label: String get() = name ?: number ?: unknown
     }
 
     /** The phone calls among the rows [selection] picks, in [order]. Throws
@@ -71,33 +73,43 @@ internal object CallLogRows {
         selection: String?,
         args: Array<String>?,
         order: String?,
-    ): List<Row> {
+    ): List<Row> = readOrNull(context, columns, selection, args, order).orEmpty()
+
+    /** [read], and null with no cursor, the provider not answering - for
+     *  KnownCallers, which must not take that for a number never called. */
+    fun readOrNull(
+        context: Context,
+        columns: Array<String>,
+        selection: String?,
+        args: Array<String>?,
+        order: String?,
+    ): List<Row>? = context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns, selection, args, order)?.use { cursor ->
         val out = mutableListOf<Row>()
-        context.contentResolver.query(CallLog.Calls.CONTENT_URI, columns, selection, args, order)?.use { cursor ->
-            // A column asked for and not there is the provider's failure.
-            fun column(name: String) = if (name in columns) cursor.getColumnIndexOrThrow(name) else -1
-            val date = column(CallLog.Calls.DATE)
-            val duration = column(CallLog.Calls.DURATION)
-            val type = column(CallLog.Calls.TYPE)
-            val number = column(CallLog.Calls.NUMBER)
-            val name = column(CallLog.Calls.CACHED_NAME)
-            val account = column(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
-            val country = column(CallLog.Calls.COUNTRY_ISO)
-            val logged = column(CallLog.Calls.LAST_MODIFIED)
-            while (cursor.moveToNext()) {
-                if (!CallLogLookup.isPhoneCall(cursor.text(account))) continue
-                out += Row(
-                    at = if (date < 0) 0L else cursor.getLong(date),
-                    seconds = if (duration < 0) 0 else cursor.getInt(duration),
-                    type = if (type < 0) 0 else cursor.getInt(type),
-                    number = cursor.text(number)?.takeIf { it.isNotBlank() },
-                    name = cursor.text(name)?.takeIf { it.isNotBlank() },
-                    country = cursor.text(country)?.takeIf { it.isNotBlank() },
-                    logged = if (logged < 0) 0L else cursor.getLong(logged),
-                )
-            }
+        // A column asked for and not there is the provider's failure.
+        fun column(name: String) = if (name in columns) cursor.getColumnIndexOrThrow(name) else -1
+        val date = column(CallLog.Calls.DATE)
+        val duration = column(CallLog.Calls.DURATION)
+        val type = column(CallLog.Calls.TYPE)
+        val number = column(CallLog.Calls.NUMBER)
+        val name = column(CallLog.Calls.CACHED_NAME)
+        val account = column(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
+        val country = column(CallLog.Calls.COUNTRY_ISO)
+        val logged = column(CallLog.Calls.LAST_MODIFIED)
+        val unknown = context.words.get(R.string.unknown_number)
+        while (cursor.moveToNext()) {
+            if (!CallLogLookup.isPhoneCall(cursor.text(account))) continue
+            out += Row(
+                at = if (date < 0) 0L else cursor.getLong(date),
+                seconds = if (duration < 0) 0 else cursor.getInt(duration),
+                type = if (type < 0) 0 else cursor.getInt(type),
+                number = cursor.text(number)?.takeIf { it.isNotBlank() },
+                name = cursor.text(name)?.takeIf { it.isNotBlank() },
+                country = cursor.text(country)?.takeIf { it.isNotBlank() },
+                logged = if (logged < 0) 0L else cursor.getLong(logged),
+                unknown = unknown,
+            )
         }
-        return out
+        out
     }
 
     private fun Cursor.text(column: Int): String? = if (column < 0) null else getString(column)

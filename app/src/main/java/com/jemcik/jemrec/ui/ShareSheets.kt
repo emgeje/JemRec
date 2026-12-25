@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import com.jemcik.jemrec.R
 
 /**
  * How to share a recording, and the wait while it converts - for a Share
@@ -42,7 +44,7 @@ internal fun ShareSheets(state: UiState, vm: MainViewModel) {
         ModalBottomSheet(onDismissRequest = { vm.dismissShareChoice() }) {
             Column(Modifier.padding(bottom = 24.dp)) {
                 Text(
-                    "Share as",
+                    stringResource(R.string.share_as),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
                 )
@@ -55,21 +57,21 @@ internal fun ShareSheets(state: UiState, vm: MainViewModel) {
                 ListItem(
                     onClick = { haptics.tap(); vm.shareUniversal(recording) },
                     supportingContent = {
-                        Text("Converts first - plays on iPhone, Mac, Windows, anything")
+                        Text(stringResource(R.string.share_any_device_about))
                     },
                     leadingContent = {
                         Icon(Icons.Filled.Share, contentDescription = null)
                     },
-                ) { Text("Any device (.m4a)") }
+                ) { Text(stringResource(R.string.share_any_device)) }
                 ListItem(
                     onClick = { haptics.tap(); vm.shareOriginal(recording) },
                     supportingContent = {
-                        Text("No conversion, smaller - best for Android and desktop")
+                        Text(stringResource(R.string.share_original_about))
                     },
                     leadingContent = {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     },
-                ) { Text("Original (.ogg)") }
+                ) { Text(stringResource(R.string.share_original)) }
             }
         }
     }
@@ -85,7 +87,7 @@ internal fun ShareSheets(state: UiState, vm: MainViewModel) {
             onDismissRequest = { vm.cancelConversion() },
             confirmButton = {
                 TextButton(onClick = { haptics.tap(); vm.cancelConversion() }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
             text = {
@@ -94,7 +96,7 @@ internal fun ShareSheets(state: UiState, vm: MainViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     CircularProgressIndicator()
-                    Text("Converting to .m4a…")
+                    Text(stringResource(R.string.share_converting))
                 }
             },
         )

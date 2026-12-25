@@ -111,8 +111,8 @@ class RecordingTagsRecoverTest {
         // Written to just now - as marking it kept writes it.
         File(folder, message).setLastModified(System.currentTimeMillis())
         assertEquals(
-            Recordings.whenLabel(FileNames.parse(message)!!.startedAt),
-            listed().getValue(message).whenLabel,
+            FileNames.parse(message)!!.startedAt,
+            listed().getValue(message).whenMillis,
         )
     }
 

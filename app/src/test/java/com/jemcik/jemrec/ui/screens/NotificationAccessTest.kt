@@ -25,6 +25,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 
+/** The app's English words, as the tests read them (XmlWords). */
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * Notification access for the app's listener, after setup: what Show who
  * called and Hide the debugging notification need
@@ -374,9 +377,9 @@ class NotificationAccessTest : ScreenTest() {
     @Test fun theWordsSayWhatIsMissing() {
         assertEquals(
             "Not turned on: the recorder did not answer. Try again once it runs",
-            grantProblem(Setup.GrantProblem.NO_ANSWER),
+            grantProblem(Setup.GrantProblem.NO_ANSWER, en),
         )
-        assertEquals("Not turned on: Android refused it", grantProblem(Setup.GrantProblem.REFUSED))
-        assertFalse(Setup.GrantProblem.entries.any { "Wi-Fi" in grantProblem(it) })
+        assertEquals("Not turned on: Android refused it", grantProblem(Setup.GrantProblem.REFUSED, en))
+        assertFalse(Setup.GrantProblem.entries.any { "Wi-Fi" in grantProblem(it, en) })
     }
 }

@@ -93,9 +93,9 @@ class MessageRecordingTest {
             now = t + 3_600_000,
         ).associateBy { it.at }
         assertEquals(CallHistory.Status.GREETING_HANGUP, calls.getValue(t).status)
-        assertEquals("0:05 · Hung up during the greeting", outcomeWords(calls.getValue(t)))
+        assertEquals("0:05 · Hung up during the greeting", outcomeWords(calls.getValue(t), com.jemcik.jemrec.XmlWords.english))
         assertEquals(CallHistory.Status.HUNG_UP_BY_YOU, calls.getValue(t + 60_000).status)
-        assertEquals("0:07 · You hung up at the greeting", outcomeWords(calls.getValue(t + 60_000)))
+        assertEquals("0:07 · You hung up at the greeting", outcomeWords(calls.getValue(t + 60_000), com.jemcik.jemrec.XmlWords.english))
         // Connected and not recorded, as the caller's: the same chip.
         assertTrue(CallHistory.Status.HUNG_UP_BY_YOU in NOT_RECORDED)
     }
@@ -124,7 +124,7 @@ class MessageRecordingTest {
         val missed = CallHistory.Logged(t + 540_000, 0, CallHistory.Kind.MISSED, "Bob", "+382")
         val message = Recording(
             name = RecordingStore.nameFor(java.util.Date(t + 600_500), true),
-            uri = org.mockito.Mockito.mock(android.net.Uri::class.java), whenLabel = "", incoming = true,
+            uri = org.mockito.Mockito.mock(android.net.Uri::class.java), whenMillis = 0L, incoming = true,
             durationLabel = "", sizeLabel = "", durationMillis = 30_000, message = true,
         )
         val calls = CallHistory.classify(

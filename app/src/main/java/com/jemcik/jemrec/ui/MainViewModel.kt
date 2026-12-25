@@ -1,6 +1,8 @@
 package com.jemcik.jemrec.ui
 
 import android.app.Application
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.englishWords
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Build
@@ -13,6 +15,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.jemcik.jemrec.DeepLink
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.calls.CallRules
@@ -26,14 +30,17 @@ import com.jemcik.jemrec.playback.Output
 import com.jemcik.jemrec.playback.PlayThrough
 import com.jemcik.jemrec.recorder.BackgroundKill
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.SelfTest
 import com.jemcik.jemrec.recordings.FileNames
 import com.jemcik.jemrec.recordings.Recording
 import com.jemcik.jemrec.recordings.RecordingQuality
 import com.jemcik.jemrec.recordings.Trash
+import com.jemcik.jemrec.setup.Setup
 import com.jemcik.jemrec.system.AutoStart
 import com.jemcik.jemrec.ui.theme.LightDark
 import com.jemcik.jemrec.ui.theme.Look
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +91,10 @@ class MainViewModel @JvmOverloads constructor(
     /** How long after a flip of Start without Wi-Fi a close still due is
      *  tried again (setStartWithoutWifi). The tests' is short. */
     portCloseAgainMs: Long = 10_000,
+    /** The app's words, for what the list matches a search against (a
+     *  recording's time, written in the app's language). The tests that
+     *  give a mocked Application, which has no resources, give their own. */
+    words: (Application) -> Words = { it.words },
     /** Where the user was, kept through the end of the process in the
      *  background (SavedPlace): Android's own place for a view model's
      *  saved state, given by its factory (below); none in the tests that
@@ -119,7 +130,7 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     /** What the screen says about what it did: Diagnostics' log, snackbars. */
-    private val log = ActionLog(_state)
+    private val log = ActionLog(_state) { words(app) }
 
     /** Each action as the busy policy's table says (Action). */
     private val actions = Actions(_state, viewModelScope, log)
@@ -170,19 +181,24 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     /** The screen's reading of everything it shows from outside itself. */
-    private val reading = Reading(app, viewModelScope, _state, answer, playback, fill)
+    private val appWords: () -> Words = { words(app) }
+    private val reading = Reading(app, viewModelScope, _state, answer, playback, fill, appWords)
 
     /** Recently deleted's buttons, and Android's question before a move. */
     private val trash = TrashActions(app, _state, log, actions, reading)
 
     /** The lists: chips and search, paging, keep marks, selection. */
-    private val list = RecordingsList(app, viewModelScope, _state, log, actions, reading, playback, trash)
+    private val list = RecordingsList(app, viewModelScope, _state, log, actions, reading, playback, trash, appWords)
 
     /** What Settings changes, and the permission answers. */
     private val settings = SettingsActions(app, _state, log, actions, reading, answer, trash)
 
     /** Setup's steps and the recorder's state, from the screen. */
     private val recorder = RecorderAndSetup(app, viewModelScope, _state, log, actions, reading, lookForAdb, portCloseAgainMs)
+
+    /** Export or import settings: its screen's rows and buttons. */
+    internal val settingsFile =
+        SettingsFileActions(app, _state, log, actions, reading, SettingsFile.Switches(app, settings, answer, recorder))
 
     /** The answer to something the user just did, for a snackbar where they are. */
     val notices: SharedFlow<String> = log.notices
@@ -256,7 +272,10 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     /** One step back: a screen reached from Settings returns to it. */
-    fun back() = _state.update { it.copy(screen = it.screen.up) }
+    fun back() {
+        if (_state.value.screen == Screen.SETTINGS_FILE) settingsFile.left()
+        _state.update { it.copy(screen = it.screen.up) }
+    }
 
     /** Switch tabs. Leaving Recordings ends a selection, which only means
      *  something there; arriving at Calls reads the call log. */
@@ -291,6 +310,7 @@ class MainViewModel @JvmOverloads constructor(
                 askingToTurnOff = false, shareChoice = null,
             )
         }
+        settingsFile.left()
         viewModelScope.launch {
             val app = getApplication<Application>()
             when (link.kind) {
@@ -309,19 +329,19 @@ class MainViewModel @JvmOverloads constructor(
                         // silent kept every gone recording's notice up
                         // (1.19.1's review).
                         Log.i("JemRec", "link: ${link.kind} for a recording not listed while a place did not answer; its notice kept")
-                        tell("JemRec could not reach the folder that holds that recording")
+                        log.tell("JemRec could not reach the folder that holds that recording", R.string.said_folder_unreached)
                         return@launch
                     }
                     if (recording == null) {
                         // Gone by another way than JemRec's: a file manager's.
                         link.name?.let { Trash.left(app, it) }
-                        tell("that recording is no longer there")
+                        log.tell("that recording is no longer there", R.string.said_recording_gone)
                         return@launch
                     }
                     // Its row has to be on screen for its player to be, so
                     // whatever was narrowing the list goes, and the list
                     // brings the row into view.
-                    _state.update { it.revealing(recording.name) }
+                    _state.update { it.revealing(recording.name, appWords()) }
                     if (link.kind == DeepLink.Kind.SHARE) {
                         share(recording)
                     } else if (_state.value.playingName != recording.name || !_state.value.playing) {
@@ -392,7 +412,7 @@ class MainViewModel @JvmOverloads constructor(
                 // Troubleshooting opens the phone maker's screen and says why.
                 DeepLink.Kind.SETTINGS -> {
                     showScreen(Screen.SETTINGS)
-                    _state.update { it.copy(revealBackground = true) }
+                    _state.update { it.copy(settingsSpot = SettingsSpot.BACKGROUND) }
                 }
                 // The tap on the notice an after-call Delete left: Recently
                 // deleted, where the recording is, read afresh.
@@ -412,19 +432,27 @@ class MainViewModel @JvmOverloads constructor(
                     _state.update { it.revealed() }
                     recorder.setUsbDefaultNone()
                 }
+                // "JemRec is still off"'s Turn on: home, and the header's own
+                // tap, so it says Starting and then what came of it. Not with
+                // JemRec on already, from the tile say, nor with setup to do
+                // again, where there is nothing to switch (as the tile).
+                DeepLink.Kind.TURN_ON -> {
+                    _state.update { it.revealed() }
+                    if (Setup.isComplete(app) && !RecorderSwitch.isOn(app)) recorder.setEnabled(true)
+                }
             }
         }
     }
 
-    /** Settings' background row is in view: asked once. */
-    fun backgroundRevealed() = _state.update { it.copy(revealBackground = false) }
+    /** Settings, at one of its rows. */
+    fun showSettingsAt(spot: SettingsSpot) = _state.update { it.copy(screen = Screen.SETTINGS, settingsSpot = spot) }
 
-    /** Settings, at Phone calls in mono: the switch the answering machine's
-     *  Messages row names. */
-    fun showMonoSwitch() = _state.update { it.copy(screen = Screen.SETTINGS, revealMono = true) }
+    /** Phone calls in mono: the switch the answering machine's Messages row
+     *  names. */
+    fun showMonoSwitch() = showSettingsAt(SettingsSpot.MONO)
 
-    /** Settings' Phone calls in mono is in view: asked once. */
-    fun monoRevealed() = _state.update { it.copy(revealMono = false) }
+    /** The row is in view, or Settings left: asked once. */
+    fun spotShown() = _state.update { it.copy(settingsSpot = null) }
 
     /** The waveforms of the rows on screen worked out, for as long as this is
      *  let run: while the screen is up (MainScreen; WaveformFill). */
@@ -545,9 +573,13 @@ class MainViewModel @JvmOverloads constructor(
 
     fun onAudioAccessResult() = settings.onAudioAccessResult()
 
-    fun onCallLogResult() = settings.onCallLogResult()
+    fun onCallLogResult() {
+        settings.onCallLogResult()
+        settingsFile.permissionsAnswered()
+    }
 
     fun setAutomatic(automatic: Boolean) = settings.setAutomatic(automatic)
+    fun setPhoneCalls(on: Boolean) = settings.setPhoneCalls(on)
 
     fun setCallButton(on: Boolean) = settings.setCallButton(on)
 
@@ -589,6 +621,9 @@ class MainViewModel @JvmOverloads constructor(
             ?: FileNames.honorFolderUri.takeIf { state.value.fileNames == FileNames.Format.HONOR }
 
     fun onFolderChosen(uri: Uri) = settings.onFolderChosen(uri)
+
+    /** A picker Android found no app for: [what] says what was to be chosen. */
+    fun noAppToChoose(@StringRes what: Int) = log.tell(getApplication<Application>().englishWords.get(what), what)
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun onTileAddAnswer(result: Int) = settings.onTileAddAnswer(result)
@@ -634,6 +669,7 @@ class MainViewModel @JvmOverloads constructor(
     fun answerTurnOff(turnOff: Boolean) = recorder.answerTurnOff(turnOff)
 
     fun setOffMode(mode: OffMode) = recorder.setOffMode(mode)
+    fun setOffReminder(on: Boolean) = recorder.setOffReminder(on)
 
     fun setStartWithoutWifi(on: Boolean) = recorder.setStartWithoutWifi(on)
 
@@ -651,8 +687,6 @@ class MainViewModel @JvmOverloads constructor(
         playback.close()
         answer.close()
     }
-
-    private fun tell(text: String) = log.tell(text)
 
     private fun say(text: String) = log.say(text)
 }

@@ -1,6 +1,9 @@
 package com.jemcik.jemrec.system
 
 import android.os.Build
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
 
 /**
  * The phone's Android skin, only as far as setup needs it.
@@ -25,29 +28,28 @@ enum class DeviceSkin(
      * updates". Empty where Developer options sits at the top level of Settings,
      * as it does on Samsung once unlocked.
      */
-    private val toDeveloperOptions: String,
+    @StringRes private val toDeveloperOptions: Int?,
 ) {
-    SAMSUNG(""),
-    XIAOMI("Additional settings"),
-    OPLUS("Additional settings"), // OPPO, OnePlus, realme - one Settings family
-    HONOR("System & updates"),
-    HUAWEI("System & updates"),
+    SAMSUNG(null),
+    XIAOMI(R.string.menu_additional_settings),
+    OPLUS(R.string.menu_additional_settings), // OPPO, OnePlus, realme - one Settings family
+    HONOR(R.string.menu_system_updates),
+    HUAWEI(R.string.menu_system_updates),
     // Pixel and everyone who keeps Developer options under System: vivo, Sony,
     // Lenovo, ASUS, ZTE/Nubia, Transsion (Tecno/Infinix/itel), and stock.
-    STOCK("System"),
+    STOCK(R.string.menu_system),
     // Unknown falls in with the most common location rather than refusing to
     // guess; the search fallback shown beside it covers the rest.
-    UNKNOWN("System");
+    UNKNOWN(R.string.menu_system);
 
     /**
      * The path to Developer options, e.g. "System & updates → Developer
      * options" - for the steps that go there once and then flip both debugging
      * switches in place rather than naming the route twice.
      */
-    val developerOptionsPath: String
-        get() = listOf(toDeveloperOptions, "Developer options")
-            .filter { it.isNotEmpty() }
-            .joinToString(" → ")
+    fun developerOptionsPath(words: Words): String =
+        listOfNotNull(toDeveloperOptions, R.string.menu_developer_options)
+            .joinToString(" → ") { words.get(it) }
 
     /**
      * The same thing as the end of a sentence, because "usually under
@@ -55,9 +57,9 @@ enum class DeviceSkin(
      * options is already top-level - Samsung, once it is unlocked - there is no
      * menu to name, so it says where to look instead.
      */
-    val developerOptionsHint: String
-        get() = if (toDeveloperOptions.isEmpty()) "in the main Settings list"
-        else "under $toDeveloperOptions"
+    fun developerOptionsHint(words: Words): String =
+        toDeveloperOptions?.let { words.get(R.string.menu_under, words.get(it)) }
+            ?: words.get(R.string.menu_top_level)
 
     companion object {
         /**

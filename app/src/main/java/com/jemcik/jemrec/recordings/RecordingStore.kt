@@ -12,6 +12,9 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.jemcik.jemrec.Prefs
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
+import com.jemcik.jemrec.words
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -161,15 +164,13 @@ object RecordingStore {
             .getString(KEY_TREE, null)
             ?.toUri()
 
-    /** The words for a folder chosen whose name cannot be read - a
-     *  drive's root, which the picker allows on a USB drive. */
-    const val CHOSEN = "the folder you chose"
 
     /** "<folder>, the folder you chose" for [described] (describe), or
      *  the words alone where its name could not be read: said twice, they
      *  read "the folder you chose, the folder you chose" (review,
      *  2026-11-18). Pure. */
-    fun chosenWords(described: String): String = if (described == CHOSEN) CHOSEN else "$described, $CHOSEN"
+    fun chosenWords(described: String, words: Words): String =
+        words.get(R.string.folder_you_chose).let { chosen -> if (described == chosen) chosen else words.get(R.string.folder_chosen_named, described) }
 
     /** What to show the user, in words they can act on. */
     fun describe(context: Context): String {
@@ -178,7 +179,9 @@ object RecordingStore {
             // Tree ids look like "primary:Documents/Calls"; the half after the
             // colon is the part a person recognises.
             val readable = id?.substringAfter(':')?.takeIf { it.isNotBlank() }
-            return readable ?: CHOSEN
+            // The words for a folder whose name cannot be read - a drive's
+            // root, which the picker allows on a USB drive.
+            return readable ?: context.words.get(R.string.folder_you_chose)
         }
         return relativePath()
     }
@@ -268,7 +271,7 @@ object RecordingStore {
         // loss is said again: only an open of the app took it back, and a
         // drive out, back and out again was said once (review, 2026-11-18).
         if (inFolder == null && treeUri(context) != null) {
-            FolderAccess.savedElsewhere(context, if (target.uri.authority == MediaStore.AUTHORITY) relativePath() else "JemRec's own storage")
+            FolderAccess.savedElsewhere(context) { if (target.uri.authority == MediaStore.AUTHORITY) relativePath() else it.get(R.string.folder_own_storage) }
         } else if (inFolder != null) {
             FolderAccess.reached(context)
         }

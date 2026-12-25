@@ -18,6 +18,7 @@ import com.jemcik.jemrec.recorder.DebugSwitch
 import com.jemcik.jemrec.recorder.DebugSwitchesOff
 import com.jemcik.jemrec.recorder.KeepPaired
 import com.jemcik.jemrec.recorder.OffMode
+import com.jemcik.jemrec.recorder.OffReminder
 import com.jemcik.jemrec.recorder.RecorderHealth
 import com.jemcik.jemrec.recorder.RecorderSwitch
 import com.jemcik.jemrec.recorder.StartWithoutWifi
@@ -84,7 +85,7 @@ class PreferencesInventoryTest {
         assertEquals(listOf("ALL", "ALL_BUT", "ONLY", "NONE"), CallRules.Contacts.entries.map { it.name })
         assertEquals(listOf("KEEP_DEBUGGING", "HIDE_DEVELOPER_OPTIONS", "ALL_DEBUGGING_OFF"), OffMode.entries.map { it.name })
         assertEquals(listOf("DEVELOPER_OPTIONS", "WIRELESS_DEBUGGING", "USB_DEBUGGING"), DebugSwitch.entries.map { it.name })
-        assertEquals(listOf("OFF", "ASK_FIRST", "AUTOMATIC"), CoverageHistory.State.entries.map { it.name })
+        assertEquals(listOf("OFF", "ASK_FIRST", "AUTOMATIC", "PHONE_CALLS_OFF", "SETUP"), CoverageHistory.State.entries.map { it.name })
         assertEquals(
             listOf("NEEDS_WIFI", "NETWORK_NOT_ALLOWED", "CANNOT_CONNECT", "CANNOT_START"),
             RecorderHealth.Problem.entries.map { it.name },
@@ -106,13 +107,16 @@ class PreferencesInventoryTest {
         assertEquals(false, AnsweringMachine.enabled(context))
         assertEquals(20, AnsweringMachine.delay(context))
         assertEquals(true, AnsweringMachine.dndShort(context))
+        assertEquals(false, AnsweringMachine.strangersAtOnce(context))
         assertEquals(60, AnsweringMachine.longest(context))
+        assertTrue("a beep after the greeting", AnsweringMachine.beep(context))
         assertEquals("default", AnsweringMachine.sim(context))
         assertEquals("music", AnsweringMachine.route(context))
         assertEquals(FileNames.Format.DATE, FileNames.format(context))
         assertEquals(RecordingQuality.STANDARD, QualitySetting.of(context))
         assertEquals(OffMode.KEEP_DEBUGGING, DebugSwitchesOff.mode(context))
         assertEquals(emptySet<DebugSwitch>(), DebugSwitchesOff.switchedOff(context))
+        assertTrue("reminded of an off", OffReminder.enabled(context))
         assertTrue("after-call notice on", AfterCall.enabled(context))
         assertEquals(PlayThrough.LOUDSPEAKER_AND_EAR, PlayThroughSetting.of(context))
         assertTrue("both sides in both ears", BothEarsSetting.of(context))
@@ -151,21 +155,22 @@ class PreferencesInventoryTest {
          *  part_recordings (1.2), usb_default_functions,
          *  usb_default_dismissed, usb_default_told_words and usb_default_set_from
          *  (1.7), call_button and call_button_place (1.8), phone_calls_mono
-         *  (1.13), answer_messages_ (1.15):
+         *  (1.13), answer_messages_ (1.15), answer_strangers_at_once (1.20),
+         *  off_reminder (1.21):
          *  preference keys, plus the few key-named constants that are file
          *  and extra names, which a rename breaks just the same. */
         val KEYS = listOf(
-            "adb_private_key.der", "adb_refused_in_a_row", "after_call_notice", "answer_cleared_by_update", "answer_default_sim",
+            "adb_private_key.der", "adb_refused_in_a_row", "after_call_notice", "answer_beep", "answer_cleared_by_update", "answer_default_sim",
             "answer_delay_s", "answer_dnd_short", "answer_longest_s", "answer_messages_", "answer_mixer_", "answer_on", "answer_result_",
-            "answer_route", "answer_routes_by_path", "answer_sim", "answer_sim_count", "answer_stage_one", "answer_test",
+            "answer_route", "answer_routes_by_path", "answer_sim", "answer_sim_count", "answer_stage_one", "answer_strangers_at_once", "answer_test",
             "answer_volte_cleared", "auto_delete_after_days",
             "auto_delete_last_run", "auto_delete_shorter_than", "background_kill_warned_ms", "battery_restricted_dismissed_words", "battery_restricted_told", "both_ears", "cable_stopped_adbd", "call_button", "call_button_place",
             "call_ledger", "call_parts", "call_tracking", "caller_banner_dismissed", "calls_covered_since", "coverage_history",
             "daemon_token", "debug_notification_snoozed", "debug_off_pending", "debug_switched_off",
             "emergency_call_at", "emergency_resumed_at", "file_names", "folder_lost_told", "heartbeat_port", "heartbeat_version", "hide_debug_notification",
             "keep_paired_asked", "keep_paired_refused", "keep_paired_wish", "kept_recordings", "light_dark", "link_token", "look", "lost_messages", "message_recordings", "missed_seen_until",
-            "name_callers", "name_directions", "name_starts", "names", "not_recorded_for", "notifications_off_dismissed", "off_mode", "old_pages_done_in", "own_port", "own_port_armed_boot", "pairing_code", "port_close_failed_boot",
-            "part_recordings", "phone_calls_mono", "port_failed_boot", "port_opened_boot", "prompt_ticket", "play_through", "qs_tile_added", "recorder_down_alerted",
+            "name_callers", "name_directions", "name_starts", "names", "not_recorded_for", "notifications_off_dismissed", "off_mode", "off_reminder", "old_pages_done_in", "own_port", "own_port_armed_boot", "pairing_code", "port_close_failed_boot",
+            "part_recordings", "phone_calls_mono", "port_failed_boot", "port_opened_boot", "prompt_ticket", "play_through", "qs_tile_added", "record_phone_calls", "recorder_down_alerted",
             "recorder_down_cause", "recorder_down_since", "recorder_enabled", "recording_mode", "recording_quality",
             "recordings_tree_uri", "rules_chosen", "rules_contacts", "rules_other_numbers", "save_failing", "save_journal", "save_write_failed",
             "select_hint_seen", "setup_background_asked", "setup_complete", "setup_dev_options_confirmed", "setup_paired",

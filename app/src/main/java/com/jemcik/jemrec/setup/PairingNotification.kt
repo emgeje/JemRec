@@ -66,7 +66,7 @@ object PairingNotification {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Pairing",
+                context.getString(R.string.pairing_channel),
                 // HIGH so it is easy to find in a shade opened over Settings.
                 // Silent, because it appears while the user is mid-task.
                 NotificationManager.IMPORTANCE_HIGH,
@@ -79,15 +79,9 @@ object PairingNotification {
         )
 
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setContentTitle("JemRec — pairing")
-            .setContentText(text ?: "Open the pairing dialog, then type the code here.")
-            .setStyle(
-                Notification.BigTextStyle().bigText(
-                    text ?: "In Settings, open Wireless debugging and tap \"Pair device " +
-                        "with pairing code\". Then swipe this shade down over it and type " +
-                        "the six digits here — you never have to leave the dialog."
-                )
-            )
+            .setContentTitle(context.getString(R.string.pairing_title))
+            .setContentText(text ?: context.getString(R.string.pairing_short))
+            .setStyle(Notification.BigTextStyle().bigText(text ?: context.getString(R.string.pairing_long)))
             .setSmallIcon(R.drawable.ic_notify_send)
             // The words change as the service watches the switches. Each change
             // must not re-alert, or the shade would buzz on every update.
@@ -96,7 +90,7 @@ object PairingNotification {
 
         if (withReply) {
             val remoteInput = RemoteInput.Builder(KEY_CODE)
-                .setLabel("6-digit code")
+                .setLabel(context.getString(R.string.pairing_code_label))
                 .build()
 
             // Delivered STRAIGHT to the foreground service, the way Shizuku does
@@ -114,7 +108,9 @@ object PairingNotification {
 
             builder.addAction(
                 Notification.Action.Builder(
-                    com.jemcik.jemrec.calls.AfterCall.actionIcon(R.drawable.ic_notify_send), "Enter code", pending,
+                    com.jemcik.jemrec.calls.AfterCall.actionIcon(R.drawable.ic_notify_send),
+                    context.getString(R.string.pairing_enter_code),
+                    pending,
                 ).addRemoteInput(remoteInput).build()
             )
         }

@@ -6,7 +6,9 @@ import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.answering.EmergencyPause
 import com.jemcik.jemrec.audio.AudioStream
 import com.jemcik.jemrec.calls.CallLogLookup
+import com.jemcik.jemrec.calls.CallRules
 import com.jemcik.jemrec.calls.CallTracking
+import com.jemcik.jemrec.calls.KnownCallers
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.calls.VoipCallNotes
 import com.jemcik.jemrec.capture.CaptureDaemon
@@ -212,7 +214,7 @@ object SelfTest {
             report = buildString {
                 appendLine(
                     if (problem != null) "FAIL - $problem"
-                    else "PASS - ${verdict(CaptureDaemon.currentMode(context))}",
+                    else "PASS - ${verdict(CaptureDaemon.currentMode(context), VoipApps.anyRecorded(context))}",
                 )
                 appendLine()
                 lines.forEach { appendLine(it) }
@@ -302,7 +304,7 @@ object SelfTest {
         // still on in the recorder - sent again. The checks below then read
         // the recorder as it is after, and do not put it right twice.
         val sync = keepSettings(context, watch, lines)
-        notTaken(sync, SettingsSync.wanted(context).answeringOn).takeIf { it.isNotEmpty() }?.let { failed ->
+        notTaken(sync, SettingsSync.answeringOn(context)).takeIf { it.isNotEmpty() }?.let { failed ->
             return "the recorder would not take JemRec's ${failed.joinToString { it.word }}. $RESTART"
         }
         val now = if (sync == null || sync.stale.isEmpty()) watch else CaptureDaemon.watch(context) ?: watch
@@ -479,7 +481,13 @@ object SelfTest {
             ok = CaptureDaemon.watch(context)?.let { it.answer == true && it.greeting == true } == true
             if (!ok) return "the answering machine is on, but the recorder does not have it. $RESTART"
         }
-        lines += "answering: on, after ${AnsweringMachine.delay(context)} s, greeting in the recorder" +
+        lines += "answering: on, after ${AnsweringMachine.delay(context)} s, " +
+            when {
+                // Left out of what is recorded, they are not answered at all.
+                !AnsweringMachine.strangersAtOnce(context) || !CallRules.otherNumbers(context) -> ""
+                KnownCallers.canTell(context) -> "strangers at once, "
+                else -> "strangers the same (no call log or contacts to tell them by), "
+            } + "greeting in the recorder" +
             (EmergencyPause.pausedUntil(context)?.let { ", paused after an emergency call until ${at(it)}" } ?: "")
         return null
     }
@@ -499,9 +507,15 @@ object SelfTest {
         return latest.takeIf { lastEvent < it - HEARD_SLACK_MS }
     }
 
-    private fun verdict(mode: Int): String = when (mode) {
+    /** What a pass means in [mode], with a messenger switched on or none. */
+    internal fun verdict(mode: Int, messengers: Boolean): String = when (mode) {
         CaptureDaemon.MODE_AUTOMATIC -> "a call would be recorded"
         CaptureDaemon.MODE_ON_DEMAND -> "you would be asked to record a call"
+        CaptureDaemon.MODE_AUTOMATIC_APPS, CaptureDaemon.MODE_ON_DEMAND_APPS -> when {
+            !messengers -> "the recorder works; phone calls are off, and no messenger is switched on"
+            mode == CaptureDaemon.MODE_AUTOMATIC_APPS -> "a messenger call would be recorded; phone calls are off"
+            else -> "you would be asked to record a messenger call; phone calls are off"
+        }
         else -> "the recorder works; recording is off"
     }
 
@@ -509,6 +523,8 @@ object SelfTest {
     private fun modeName(mode: Int): String = when (mode) {
         CaptureDaemon.MODE_AUTOMATIC -> "automatic"
         CaptureDaemon.MODE_ON_DEMAND -> "asks first"
+        CaptureDaemon.MODE_AUTOMATIC_APPS -> "automatic, phone calls off"
+        CaptureDaemon.MODE_ON_DEMAND_APPS -> "asks first, phone calls off"
         else -> "off"
     }
 

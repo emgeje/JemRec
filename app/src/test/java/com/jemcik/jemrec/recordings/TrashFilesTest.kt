@@ -28,7 +28,7 @@ class TrashFilesTest {
         val file = File(folder, Trash.nameFor(name, expiresAtMillis = System.currentTimeMillis() + 86_400_000L))
         file.writeText("not audio")
         return Recording(
-            name = name, uri = Uri.fromFile(file), whenLabel = "", incoming = true,
+            name = name, uri = Uri.fromFile(file), whenMillis = 0L, incoming = true,
             durationLabel = "0:10", sizeLabel = "1 KB", filePath = file.absolutePath,
         )
     }

@@ -39,7 +39,7 @@ class DuringARecordingTest {
 
     private fun onTheList(at: Long): Status {
         val recording = Recording(
-            name = RecordingStore.nameFor(Date(t), true), uri = uri, whenLabel = "", incoming = true,
+            name = RecordingStore.nameFor(Date(t), true), uri = uri, whenMillis = 0L, incoming = true,
             durationLabel = "", sizeLabel = "", durationMillis = seconds * 1000L,
         )
         return CallHistory.classify(

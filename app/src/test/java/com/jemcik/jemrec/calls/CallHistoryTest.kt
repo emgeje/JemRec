@@ -24,7 +24,7 @@ class CallHistoryTest {
     private val minute = 60_000L
 
     private fun rec(at: Long, incoming: Boolean = true, seconds: Long = 120) = Recording(
-        name = RecordingStore.nameFor(Date(at), incoming), uri = uri, whenLabel = "", incoming = incoming,
+        name = RecordingStore.nameFor(Date(at), incoming), uri = uri, whenMillis = 0L, incoming = incoming,
         durationLabel = "", sizeLabel = "", durationMillis = seconds * 1000,
     )
 
@@ -173,6 +173,73 @@ class CallHistoryTest {
         assertEquals(Status.NOT_RECORDED, at(t - 170_000))
         assertEquals(Status.RECORDING_OFF, at(t - 90_000))
         assertEquals(Status.ASK_FIRST, at(t))
+    }
+
+    /** Phone calls switched off (PhoneCallsSetting): neither missed nor off. */
+    @Test fun aCallWithPhoneCallsSwitchedOffSaysSo() {
+        // Rang for 30 s, then 120 s of talk, its row written as it ended.
+        fun status(vararg history: Pair<Long, State>, recordings: List<Recording> = emptyList(), kind: Kind = Kind.INCOMING) =
+            classify(
+                listOf(call(t, kind, seconds = 120, logged = t + 150_000)), recordings = recordings, history = history.toList(),
+            ).single().status
+        assertEquals(Status.PHONE_CALLS_OFF, status(0L to State.PHONE_CALLS_OFF))
+        // Switched on during it: the recorder decided at its start.
+        assertEquals(Status.PHONE_CALLS_OFF, status(0L to State.PHONE_CALLS_OFF, t + 60_000 to State.AUTOMATIC))
+        // Off while it rang, before a recording began - and in Ask first,
+        // which asked or not, as it says of itself.
+        assertEquals(Status.PHONE_CALLS_OFF, status(0L to State.AUTOMATIC, t + 5_000 to State.PHONE_CALLS_OFF))
+        assertEquals(Status.ASK_FIRST, status(0L to State.ASK_FIRST, t + 5_000 to State.PHONE_CALLS_OFF))
+        // Off during the talk: its recording goes on, so nothing kept is a
+        // loss. And a call out was dialled, and begun, before the switch.
+        assertEquals(Status.NOT_RECORDED, status(0L to State.AUTOMATIC, t + 40_000 to State.PHONE_CALLS_OFF))
+        assertEquals(Status.NOT_RECORDED, status(0L to State.AUTOMATIC, t + 5_000 to State.PHONE_CALLS_OFF, kind = Kind.OUTGOING))
+        // Off, then JemRec off: off is the last word.
+        assertEquals(Status.RECORDING_OFF, status(0L to State.AUTOMATIC, t + 5_000 to State.PHONE_CALLS_OFF, t + 6_000 to State.OFF))
+        // A recording under way as they were switched off is kept, and a
+        // message the machine took is one too.
+        assertEquals(
+            Status.RECORDED,
+            status(0L to State.AUTOMATIC, t + 60_000 to State.PHONE_CALLS_OFF, recordings = listOf(rec(t + 5_000))),
+        )
+    }
+
+    /** After Start fresh, until setup is done again: not owed, so not red,
+     *  and not switched off. Cut by it, the same, read at the call's end as
+     *  offAtEnd reads an off: a loss more than that slack before it stays
+     *  red, and a call begun off or in Ask first reads as that. */
+    @Test fun aCallWhileSetupWasUndoneHasNoRecordingInGrey() {
+        fun status(history: List<Pair<Long, State>>, logged: Long = 0L) =
+            classify(listOf(call(t, seconds = 120, logged = logged)), history = history).single().status
+        val end = t + 120_000
+        assertEquals(Status.NO_RECORDING, status(listOf(0L to State.AUTOMATIC, t - 60_000 to State.SETUP)))
+        // Cut by Start fresh, nothing kept: grey too.
+        assertEquals(Status.NO_RECORDING, status(listOf(0L to State.AUTOMATIC, t + 60_000 to State.SETUP)))
+        // No stamp: the log's end may be the ring's, so within the slack.
+        assertEquals(Status.NO_RECORDING, status(listOf(0L to State.AUTOMATIC, end + 5_000 to State.SETUP)))
+        // Cut, and still up when setup is done again: the recorder then
+        // joins it, so nothing kept is a loss, in red.
+        assertEquals(
+            Status.NOT_RECORDED,
+            status(listOf(0L to State.AUTOMATIC, t + 30_000 to State.AUTOMATIC, t + 30_001 to State.SETUP, t + 90_000 to State.AUTOMATIC)),
+        )
+        // Done after the call: a loss of JemRec's, in red.
+        assertEquals(Status.NOT_RECORDED, status(listOf(0L to State.AUTOMATIC, end + CallMatch.AFTER_MS + 1 to State.SETUP)))
+        // Stamped: its end is known, no slack.
+        assertEquals(Status.NOT_RECORDED, status(listOf(0L to State.AUTOMATIC, end + 1 to State.SETUP), logged = end))
+        // Switched off during it, then Start fresh: switched off, first.
+        // Start fresh while off notes the off again (the mode set, the
+        // switch still off), the on, then the setup undone.
+        fun freshWhileOff(at: Long) = listOf(at to State.OFF, at + 1 to State.AUTOMATIC, at + 2 to State.SETUP)
+        assertEquals(
+            Status.RECORDING_OFF,
+            status(listOf(0L to State.AUTOMATIC, t + 60_000 to State.OFF) + freshWhileOff(end + 5_000)),
+        )
+        // Begun off, or in Ask first, and cut by it: as it began.
+        assertEquals(Status.RECORDING_OFF, status(listOf(0L to State.OFF) + freshWhileOff(t + 60_000)))
+        assertEquals(
+            Status.ASK_FIRST,
+            status(listOf(0L to State.ASK_FIRST, t + 60_000 to State.AUTOMATIC, t + 60_001 to State.SETUP)),
+        )
     }
 
     /** Switched off during an automatic call and still off at its end, with
@@ -333,7 +400,7 @@ class CallHistoryTest {
                 java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US)
                     .format(java.util.Date(t + 5_000)) + n.drop(15)
             },
-            uri = uri, whenLabel = "", incoming = false, durationLabel = "", sizeLabel = "",
+            uri = uri, whenMillis = 0L, incoming = false, durationLabel = "", sizeLabel = "",
             durationMillis = 120_000,
         )
         val result = classify(listOf(call(t, Kind.OUTGOING)), recordings = listOf(viber)).single()

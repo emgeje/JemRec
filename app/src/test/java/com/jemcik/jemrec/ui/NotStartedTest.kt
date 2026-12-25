@@ -18,7 +18,7 @@ class NotStartedTest {
                 Problem.CANNOT_START to "it would not start on this network",
                 null to "JemRec is off, or setup has not finished",
             ),
-            (Problem.entries + null).associateWith(::notStarted),
+            (Problem.entries + null).associateWith { notStarted(it, com.jemcik.jemrec.XmlWords.english) },
         )
     }
 }

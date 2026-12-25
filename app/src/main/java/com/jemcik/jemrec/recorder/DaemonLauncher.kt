@@ -4,14 +4,19 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.SystemClock
 import android.util.Log
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Told
 import com.jemcik.jemrec.adb.AdbTransport
 import com.jemcik.jemrec.answering.AnsweringMachine
 import com.jemcik.jemrec.calls.CallTracking
 import com.jemcik.jemrec.calls.VoipApps
 import com.jemcik.jemrec.capture.CallMonitorService
+import com.jemcik.jemrec.englishWords
 import com.jemcik.jemrec.hex
 import com.jemcik.jemrec.recordings.MonoCallsSetting
 import com.jemcik.jemrec.recordings.QualitySetting
+import com.jemcik.jemrec.sumOf
+import com.jemcik.jemrec.words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,7 +24,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Whether the recorder is up and the build this APK carries, and starting
@@ -186,18 +190,8 @@ object DaemonLauncher {
     private var bundled: String? = null
 
     /** The build of the jar this APK carries, in the daemon's own terms. */
-    internal fun bundledBuild(context: Context): String = bundled ?: run {
-        val digest = MessageDigest.getInstance("SHA-256")
-        context.assets.open(ASSET).use { input ->
-            val buf = ByteArray(8192)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                digest.update(buf, 0, n)
-            }
-        }
-        hex(digest.digest().take(4)).also { bundled = it }
-    }
+    internal fun bundledBuild(context: Context): String =
+        bundled ?: context.assets.open(ASSET).use(::sumOf).also { bundled = it }
 
     /** Whether the daemon that gave [answer] runs the jar this APK carries.
      *  A daemon that cannot say its build is left alone rather than churned:
@@ -377,9 +371,11 @@ object DaemonLauncher {
             }
         }
         return runCatching {
-            check(AdbTransport.isConnected) {
-                "ADB is not connected, so the daemon cannot be started. " +
-                    "Connect once over Wi-Fi; after that recording needs no network."
+            if (!AdbTransport.isConnected) {
+                throw Told(
+                    context.englishWords.get(R.string.daemon_no_adb),
+                    context.words.get(R.string.daemon_no_adb),
+                )
             }
 
             // ONLY KILL SOMETHING THAT IS ACTUALLY IN THE WAY.

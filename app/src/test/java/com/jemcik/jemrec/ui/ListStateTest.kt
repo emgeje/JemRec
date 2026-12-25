@@ -18,7 +18,7 @@ class ListStateTest {
 
     private fun rec(daysAgo: Long, kept: Boolean = false) = Recording(
         name = RecordingStore.nameFor(Date(now - daysAgo * day - 60_000), true),
-        uri = uri, whenLabel = "", incoming = true, durationLabel = "", sizeLabel = "",
+        uri = uri, whenMillis = 0L, incoming = true, durationLabel = "", sizeLabel = "",
         durationMillis = 60_000, kept = kept,
     )
 
@@ -44,7 +44,7 @@ class ListStateTest {
             selecting = true,
             selected = setOf(kept.name, unkept.name),
         )
-        assertEquals(setOf(kept.name), stillShown(state))
+        assertEquals(setOf(kept.name), stillShown(state, com.jemcik.jemrec.XmlWords.english))
     }
 
     @Test fun aNotificationsRecordingIsBroughtOnScreen() {

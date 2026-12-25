@@ -29,13 +29,32 @@ internal const val PAGE = 20
 enum class Screen {
     HOME, SETTINGS,
     // Reached from Settings, and back to it.
-    WHOSE_CALLS, MESSENGER_CALLS, DIAGNOSTICS, TRASH, ANSWERING_MACHINE, THEME, WHEN_OFF;
+    WHOSE_CALLS, MESSENGER_CALLS, DIAGNOSTICS, TRASH, ANSWERING_MACHINE, THEME, WHEN_OFF, SETTINGS_FILE;
 
     /** Where Back goes from here. */
     val up: Screen get() = when (this) {
         HOME, SETTINGS -> HOME
-        WHOSE_CALLS, MESSENGER_CALLS, DIAGNOSTICS, TRASH, ANSWERING_MACHINE, THEME, WHEN_OFF -> SETTINGS
+        WHOSE_CALLS, MESSENGER_CALLS, DIAGNOSTICS, TRASH, ANSWERING_MACHINE, THEME, WHEN_OFF, SETTINGS_FILE -> SETTINGS
     }
+}
+
+/**
+ * A row of Settings brought into view as it opens, for what sends the user
+ * to it: Settings opens at its top, or where it was left, far from the row.
+ */
+enum class SettingsSpot {
+    /** This phone's background settings: the "stopped in the background"
+     *  warning's tap. */
+    BACKGROUND,
+
+    /** Phone calls in mono: the answering machine's Messages row, and what an
+     *  import leaves to do, as the two below. */
+    MONO,
+
+    /** Phone calls: the header's tap when no call is left to record. */
+    PHONE_CALLS,
+    RECORD_BUTTON,
+    START_WITHOUT_WIFI,
 }
 
 /**
@@ -63,8 +82,11 @@ data class UiState(
     /** A self-test's result just arrived (its time), for Diagnostics to
      *  scroll down to; 0 once it has. */
     val selfTestShown: Long = 0L,
-    /** Setup's last step failed, and why: shown with a Try again. */
+    /** Setup's last step failed, and why, in English for the setup report;
+     *  the card shows [finishFailedShown] with a Try again. */
     val finishFailed: String? = null,
+    /** [finishFailed] in the app's words. */
+    val finishFailedShown: String? = null,
     /** How setup's last connect went (AdbTransport.lastConnect), for the
      *  Finish connecting card to say which: nothing answers on the phone, or
      *  Wireless debugging turns JemRec away (#140). NONE until one says. */
@@ -134,13 +156,8 @@ data class UiState(
     /** Notifications JemRec needs that are off, to be said on home - or
      *  null (NotificationHealth.notice). */
     val notificationsOff: com.jemcik.jemrec.calls.NotificationHealth.Off? = null,
-    /** Settings' row for this phone's background settings to be brought
-     *  into view: the "stopped in the background" warning's tap. */
-    val revealBackground: Boolean = false,
-    /** Settings' Phone calls in mono brought into view: the answering
-     *  machine's Messages row's tap. The background row's way: Settings
-     *  opens at its top, far above the switch. */
-    val revealMono: Boolean = false,
+    /** The row of Settings to be brought into view, until it is. */
+    val settingsSpot: SettingsSpot? = null,
     /** What Android said is off of JemRec's notifications, as the last
      *  reading found it: what [notificationsOff] is decided from, with the
      *  mode and a dismissal, as the reading lands (NotificationHealth). */
@@ -176,6 +193,8 @@ data class UiState(
     /** True when calls are recorded without asking: all, but for those that
      *  Whose calls to record leaves out. */
     val automatic: Boolean = true,
+    /** The phone's own calls are recorded, or asked about (PhoneCallsSetting). */
+    val phoneCalls: Boolean = true,
     /** Ask first's button over calls, switched on (CallButton.enabled). */
     val callButton: Boolean = false,
     /** Android lets JemRec display over other apps, as the last reading found
@@ -229,6 +248,8 @@ data class UiState(
     /** What turning JemRec off switches off besides: Settings, When JemRec
      *  is off (DebugSwitchesOff). */
     val offMode: OffMode = OffMode.KEEP_DEBUGGING,
+    /** Settings, When JemRec is off, Remind me (OffReminder). */
+    val offReminder: Boolean = true,
     /** Off with all debugging, so with the recorder gone: On needs Wi-Fi,
      *  unless [portSet]. */
     val debuggingOff: Boolean = false,
@@ -315,6 +336,8 @@ data class UiState(
     /** The Quick Settings tile is in the panel, as far as Android has said
      *  (see RecorderTile.isAdded). */
     val tileAdded: Boolean = false,
+    /** Export or import settings, as its screen stands (SettingsFileActions). */
+    val settingsFile: SettingsFileUi = SettingsFileUi(),
     /** This app's version, as Settings' About shows it and a copied report
      *  gives it (appVersion); empty until read. */
     val appVersion: String = "",

@@ -3,7 +3,7 @@
 Building it, testing it, and releasing it. For what the app does and how it is
 put together, see the [README](../README.md) and [How JemRec works](ARCHITECTURE.md).
 
-**Contents:** [Build](#build) · [Tests](#tests) · [Releases](#releases)
+**Contents:** [Build](#build) · [Tests](#tests) · [Adding a language](#adding-a-language) · [Releases](#releases)
 
 ## Build
 
@@ -104,6 +104,43 @@ own, with the file written as above, and Dependabot closes them once main
 has them. Skipped, their checks count as passed: one is never merged as it
 is.
 
+**When Maven Central refuses.** Central limits how much one address may ask
+for and answers the rest with HTTP 429, and GitHub's machines share their
+addresses with everyone else's jobs. Between 2026-11-14 and 2026-12-23, 11
+of CI's runs stopped at Central, 9 of them on commits that changed no
+dependency; three logs say 429, and most of the others say what a refused
+first file gives (below). Those 9 had no need to ask: `setup-gradle`'s cleanup
+deleted from the cache the `.pom` and `.module` files, which verification
+needs and Gradle does not record as used
+([gradle/gradle#40278](https://github.com/gradle/gradle/issues/40278)), and
+the next run fetched them again. Hence `cache-cleanup: never` on every
+`setup-gradle` step, until the wrapper is at the Gradle that fixes it (9.10
+is planned to). Replaced library versions stay in the cache till then.
+
+Measured with `assembleRelease` on a Mac, against a local server that gives
+the same files and can answer 429 as Central (2026-12-23): 146 requests to
+Central after that cleanup, and the build failed when refused; none without
+it, and the build passed with Central refusing throughout.
+
+A commit that brings a new library version still downloads it in every job,
+and so does any job whose cache is gone, so either can still be refused. Two
+things to know then:
+
+- The log may not say 429. Refused the first file it asks for, Gradle says
+  only `Plugin [id: 'org.jetbrains.kotlin.plugin.compose', ...] was not found`.
+- Rerun the failed jobs once the run has ended (`gh run rerun <run>
+  --failed`): each gets another machine, and so most likely another address.
+  When it was main's run for a release, start that rerun first and then the
+  release run's the same way: its `checked` job waits for the build.
+
+Gradle itself tries a refused file three times over 3 s. Its settings for
+more, `org.gradle.internal.repository.max.tentatives` and
+`org.gradle.internal.repository.initial.backoff`, are left alone: refusals of
+6 to 15 minutes on one machine have been reported, and Sonatype, which runs
+Central, says that retrying harder makes it worse. The similar
+`org.gradle.internal.network.retry.*` are for publishing and change nothing
+here.
+
 The actions in `.github/workflows`, and in `.github/actions/android-sdk`, the
 JDK and SDK setup the build, CodeQL and release workflows share, are pinned to
 a commit, each with its tag beside it, as GitHub's hardening guide advises: a
@@ -112,7 +149,7 @@ both.
 
 ## Tests
 
-3982 JVM tests, no device needed - 3079 for the app, 891 for the daemon and
+4362 JVM tests, no device needed - 3391 for the app, 959 for the daemon and
 12 for the ADB client:
 
     ./gradlew test
@@ -143,7 +180,9 @@ than how they look: Back from each screen of Settings,
 Settings keeping its place, what a screen reader is told about the choices
 and switches, a disabled row ignoring taps. The people on the screens do not
 exist, the clock is fixed, and so are the language and time zone, so the same
-state draws the same pixels on any machine on any day.
+state draws the same pixels on any machine on any day. The main screens are drawn
+again in each translation (`TranslatedScreens`; for Hungarian the `hu-*`
+PNGs), and each is read for English left in it (1.25).
 
 After a change to a screen that was meant, draw the references again, look at
 every PNG that changed before committing it, and commit them with the change:
@@ -862,8 +901,16 @@ yourself, left answered with no missed-call notification
 (`greeting_hangup_by_user`), the recorder killed mid-message and the message's
 call hung up by the call's own service, its file saved as a message and the
 mute given back by the recorder started again (`message_recorder_lost`), a caller
-the rules leave out left to ring, a phone
-call ringing over a messenger call left to ring (a stand-in call from
+the rules leave out left to ring, a stranger answered at once where that is
+chosen, once more with JemRec's process ended first, while a contact, a
+number the user has called, and a stranger with the call log taken back are
+given the usual five seconds - the app's decision and the recorder's timer
+read, the call then ended (`answer_strangers`, 1.20: it prints how long the
+phone rang), a call that rings as the user's own ends, and one as a message
+ends, each answered, and one that rings as a message ends picked up by hand,
+the microphone open in it, each call recorded on its own (`answer_after_call`,
+1.20; not a call that rings while another is up, which the emulator's modem
+never rings), a phone call ringing over a messenger call left to ring (a stand-in call from
 `shellserver/probe`, built by the script if need be), a caller left to ring
 in the day after an emergency call (the pause set as the call tracker sets it;
 no emergency number is dialled), in Ask first a call taken over: the
@@ -877,7 +924,18 @@ hang-up - Recorded, not saved yet, then Answering machine test, never Not
 recorded (1.16.1) - and a test call's greeting moved under it - the stand-in call
 taking communication mode over it, on Android 14 and later - stopped and
 played again on the call-screening route, and again on the call's voice path
-once the mode is back. Then another app's call through
+once the mode is back. Its greeting from an audio file (`greeting_file`, 1.22;
+its files are made by `ffmpeg`, which the Mac needs): an
+MP3 chosen in Android's own picker, JemRec's process ended under it, is the
+greeting whole - each of its two notes as long and as high as in the file - and
+is played whole into a call; a text file named .mp3 is refused, and the picker
+left with Back changes nothing; with the beep switched off on the screen, a
+call's greeting is shorter by the beep alone and its message is kept; a
+greeting exactly as long as the recorder's is sent to it by JemRec's next look
+if it was missed, and not again by the one after, and reaches a recorder that was
+stopped as it was chosen; and nine
+kinds of file (MP3, WAV in 16, 24 bits and floats, Opus, Vorbis, AAC, FLAC, 8 to
+96 kHz) are read whole. Then another app's call through
 Telecom, as Google Meet's are (a stand-in call of the debug build's own): left
 alone, a contact's phone call rung in over it recorded on its own and ended
 where it was hung up, and the stand-in's row in the call log not counted as a
@@ -915,9 +973,12 @@ after their copy, yours where before - 20 to 250 ms (200 for your side), the
 last search within 2 ms of that and the move in the recorder's own log (or
 settled on, its move waiting for a quiet moment at the end), or nothing
 found where it can be (within 20 ms of their copy, or its best within 25
-ms, or beyond the range in the second call), then a second call aimed at the other side of
-their copy by the first's delay, one call at least lined up (`ear_echo`,
-Android 14 and later; 1.18.2); a phone call moved to the mixer for 24 s with a
+ms), or nothing standing out, or only now and then at its 250 ms edge, beyond
+the range (the Android 14 AVD put it 300 ms after their copy once), then a
+second call aimed at the other side of their copy by the first's delay - or,
+where the first moved nothing, at your side, 40 ms, and where it went beyond,
+at their side, 85 ms - one call at least lined up (`ear_echo`, Android 14 and
+later; 1.18.2); a phone call moved to the mixer for 24 s with a
 voice at -40 dBFS fed to the microphone and the stand-in's talker from 8 s: Copy
 a report saying, read during the call, that its last stretch went into the
 file at -18 LUFS within 2, raised by 3 dB or more, and after the move back to
@@ -1099,7 +1160,16 @@ the user's USB debugging off again 3 s after it). Then an
 Off from the background, JemRec 20 s off the
 screen: the app's process lives, where the call service asking for the
 foreground, which Android refuses there, took it on all four AVDs
-(2026-11-05). Then the header's *Tap to allow this Wi-Fi*: on a Wi-Fi
+(2026-11-05). Then *JemRec is still off*, its hour cut to seconds by the debug
+build: it comes, and its Turn on, tapped in the shade, has JemRec on, the
+notification gone and a call recorded; JemRec switched off and opened again
+from Recents stays off, after a Back that ended its window from Android 14 (no
+record of it left in the tasks) and kept it on 12 and 13 (no finish in
+Android's events log); on before its time, or with Remind me
+switched off on its screen, nothing comes; with JemRec's process ended and
+the phone put in Doze it is held, and comes once Doze ends; force-stopped, it
+comes as JemRec is opened; and the phone restarted, it comes after the restart
+(`off_reminder`, 1.21). Then the header's *Tap to allow this Wi-Fi*: on a Wi-Fi
 Android has not allowed (its allowance taken back first, and given back by
 the check's cleanup whatever its start did: one that failed left it taken,
 and the three checks after it failed so on the Android 15 AVD, 2026-12-04;
@@ -1192,7 +1262,17 @@ Meet and as Teams, the stand-in call from `shellserver/probe/standin`
 recorded, each with its tag, and, as imo, two it plays the rule's wrong way - its call as
 media (`--es usage media`) and the audio mode never set (`--ez mode false`) -
 not recorded, with Copy a report saying which part of the rule each missed;
-removed after. Then Settings' About: the installed version shown as the
+removed after. Then phone calls switched off in Settings (`phone_calls_off`,
+1.24), the row tapped as a person taps it: in Automatic and in Ask first a
+call each way leaves no recording, no question and no wake of the app, and the
+Calls tab reads it as switched off; from Android 14 a stand-in's call as imo is
+recorded, or asked about, and before it the header's *Cannot record* opens the
+row at a tap; a caller is answered and taken over, the message kept and
+nothing recorded after it, which the call's notification says; switched on
+again, a call is recorded, and one it is switched off during is recorded to its
+end - or, its recorder ended then, to that moment, the one brought back leaving
+the rest and the notification saying so until the hang-up; and a question up as
+it is switched off goes with the call. Then Settings' About: the installed version shown as the
 package has it, and *Newest version* handing GitHub's newest release to the
 browser (Android's record of the start). Then Wi-Fi coming back: with a kick of the keep-alive failed twice off Wi-Fi
 and a minute or more from its next try, and no screen up, Wi-Fi's own run has
@@ -1367,6 +1447,14 @@ once and an ended recorder brought back by a kick (`doze`); and the app's
 process ended in the background - `am kill`, which ends an app's process only
 once it is safe to, in the background, as Android does for the memory - and
 JemRec back on the screen and the home tab it was left on (`process_death`).
+And its settings through a file (`settings_file`, 1.23): saved and opened in
+Android's own screens, JemRec's process ended under each, every setting but the
+messenger apps back as it was, those the recorder keeps in it too, the people
+of *Whose calls to record* found by their numbers among contacts made anew, and
+what no file may touch left alone. And JemRec's own language set to Hungarian
+on Android 13 and later (`cmd locale`), its tabs and a Missed call notice in
+Hungarian, and still so after its process was ended in the background
+(`app_language`, 1.25).
 And that a call's recording is a valid Ogg Opus stream by RFC 7845 - each
 page's position where its last packet ends, the last page marked - read from
 its bytes without the app's code, and every recording this install owns so
@@ -1379,6 +1467,50 @@ but an emulator, and needs a `google_apis` image.
 A pre-push hook runs the tests and lint before anything leaves the machine:
 
     git config core.hooksPath tools/hooks
+
+## Adding a language
+
+JemRec speaks English and Hungarian (1.25). Its words are Android string
+resources, and a language is one file: nothing else registers it. The build
+lists it in the locale config Android 13's App languages reads, and the
+tests find it in the res folder and hold it to the same rules as the others
+([ARCHITECTURE](ARCHITECTURE.md#languages) says why it is built so).
+
+1. **The file.** Copy `app/src/main/res/values/strings.xml` to
+   `app/src/main/res/values-<language>/strings.xml` - the folder's qualifier
+   as Android names it: `de`, `pt-rBR`, `b+sr+Latn` - and translate every
+   string and plural. `./gradlew lint` fails on one left out
+   (`MissingTranslation`). A plural gives the forms CLDR has for the
+   language (Polish: one, few, many, other); the tests pick them by CLDR's
+   rules, as Android does.
+2. **Dates.** `date_language` is the language's tag (`hu`), and `date_time`,
+   `date_day_and_time`, `date_day_at_time` and `date_day_time` are
+   `SimpleDateFormat` patterns in the language's own order. The digits are
+   Latin in every language: the looks' fonts have no others.
+3. **Whole sentences.** Each string is a sentence of its own; the code never
+   glues pieces together. Put a placeholder (`%1$s`) where the language can
+   take it unchanged: where the words around would give it an ending, as
+   Hungarian would, write it after a colon or in brackets.
+4. **What stays English.** Translate every string: what goes to the log, the
+   self-test or a report copied for GitHub is read in English by the code
+   (`Context.englishWords`), whatever the translation says.
+5. **Three lines.** A Settings row's summary holds to three lines on a 360 dp
+   phone, as Material 3 asks; the screen tests fail on a longer one, which
+   then needs fewer words.
+6. **Its screens.** Add a class beside `HungarianScreens` (in
+   `app/src/test/.../ui/screens`), with the language in its `@Config`
+   qualifiers, the names of the strings that are the same as in English by
+   choice (`sameAsEnglish`), and the language's own words that the English
+   check would take for English (`alsoOurs`); list it in
+   `Translations.SCREENS`, which a test holds to the res folder. Then draw its
+   PNGs and look at every one:
+
+       ./gradlew testDebugUnitTest --tests '*.ui.screens.*' -PrecordScreens=true
+
+7. **Where it is said.** Name the language where the others are named: the
+   README's "In your language" row and its FAQ, the manual's Languages
+   section and the home page's row (`tools/build_site.py`, then run it), and
+   F-Droid's description.
 
 ## Checks beyond the tests
 

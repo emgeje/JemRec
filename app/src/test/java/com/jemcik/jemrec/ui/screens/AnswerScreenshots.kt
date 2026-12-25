@@ -1,9 +1,14 @@
 package com.jemcik.jemrec.ui.screens
 
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.jemcik.jemrec.answering.AnswerDiagnostics
+import com.jemcik.jemrec.answering.Greeting
 import com.jemcik.jemrec.ui.AnswerUi
 import com.jemcik.jemrec.ui.AppScaffold
 import com.jemcik.jemrec.ui.Screen
+import com.jemcik.jemrec.ui.UiState
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookChoice
 import org.junit.Test
@@ -24,8 +29,13 @@ class AnswerScreenshots : ScreenTest() {
         permissions = true, inCallMusic = true, screening = true, describe = "HONOR BKQ-N49 (SM8850) Android API 37",
     )
 
-    private fun answering(answer: AnswerUi, fontScale: Float = 1f, look: LookChoice = LookChoice()) {
-        val state = Fixtures.ready().copy(screen = Screen.ANSWERING_MACHINE)
+    private fun answering(
+        answer: AnswerUi,
+        fontScale: Float = 1f,
+        look: LookChoice = LookChoice(),
+        phone: UiState = Fixtures.ready(),
+    ) {
+        val state = phone.copy(screen = Screen.ANSWERING_MACHINE)
         val vm = viewModel(state, answer)
         show(fontScale, look) { AppScaffold(state, vm) }
     }
@@ -39,7 +49,7 @@ class AnswerScreenshots : ScreenTest() {
     )
 
     // Taller than a phone: the whole screen, test section and footer too.
-    @Config(qualifiers = "+h1700dp")
+    @Config(qualifiers = "+h2050dp")
     @Test fun readyAndOn() {
         answering(ready)
         snap("answering")
@@ -47,19 +57,19 @@ class AnswerScreenshots : ScreenTest() {
 
     // In Deck and Multitrack: a screen drawn in Material's styles, so in each
     // look's type through its theme (typographyFor), as their own pieces are.
-    @Config(qualifiers = "+h1700dp")
+    @Config(qualifiers = "+h2050dp")
     @Test fun readyAndOnInDeck() {
         answering(ready, look = LookChoice(Look.DECK))
         snap("answering-deck")
     }
 
-    @Config(qualifiers = "+h1700dp-night")
+    @Config(qualifiers = "+h2050dp-night")
     @Test fun readyAndOnInMultitrackDark() {
         answering(ready, look = LookChoice(Look.MULTITRACK))
         snap("answering-multitrack-dark")
     }
 
-    @Config(qualifiers = "+h1700dp-night")
+    @Config(qualifiers = "+h2050dp-night")
     @Test fun dark() {
         answering(ready.copy(enabled = false))
         snap("answering-dark")
@@ -77,7 +87,7 @@ class AnswerScreenshots : ScreenTest() {
 
     /** After the update cleared the VoLTE test: the Test call row says why,
      *  under the result kept. */
-    @Config(qualifiers = "+h1700dp")
+    @Config(qualifiers = "+h2050dp")
     @Test fun aTestTheUpdateCleared() {
         answering(ready.copy(cleared = AnswerDiagnostics.Cleared.VOLTE))
         snap("answering-cleared")
@@ -94,8 +104,44 @@ class AnswerScreenshots : ScreenTest() {
     }
 
     @Test fun recordingAGreeting() {
-        answering(AnswerUi(stageOne = passed, recordingTake = true, takeStartedAt = Fixtures.NOW))
+        answering(AnswerUi(stageOne = passed, recordingTake = true, takeListening = true, takeStartedAt = Fixtures.NOW))
         snap("answering-recording")
+    }
+
+    /** A file read, the old greeting still there to play. */
+    @Test fun readingAFile() {
+        val file = Any()
+        Greeting.makeOfFile(file)
+        try {
+            answering(ready.copy(readingFile = true))
+            compose.onNodeWithText("Reading the file…").performScrollTo()
+            snap("answering-reading-file")
+        } finally {
+            Greeting.made(file)
+        }
+    }
+
+    /** A file refused, and the beep off: the longest reason, in large text. */
+    @Config(qualifiers = "+h2050dp")
+    @Test fun aFileRefusedInLargeText() {
+        answering(
+            ready.copy(beep = false, greetingProblem = com.jemcik.jemrec.Said(com.jemcik.jemrec.R.string.answer_file_unreadable)),
+            fontScale = 2f,
+        )
+        compose.onNodeWithText("Beep after your greeting").performScrollTo()
+        snap("answering-file-refused-large-text")
+    }
+
+    /** What to ask the caller of a test, with no beep to speak after. */
+    @Test fun aTestWithoutTheBeep() {
+        answering(ready.copy(beep = false))
+        compose.onNodeWithText("Test call").performScrollTo()
+        // With its number field up the screen never comes to rest: the clock
+        // held, and the picture taken a second in.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Test call").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        snapWithDialog("dialog-test-call-no-beep")
     }
 
     @Test fun didTheyHearIt() {
@@ -105,7 +151,7 @@ class AnswerScreenshots : ScreenTest() {
 
     /** A test whose recording stopped (1.15): the Messages row, under the
      *  Test call row, names the switch to try. */
-    @Config(qualifiers = "+h1700dp")
+    @Config(qualifiers = "+h2050dp")
     @Test fun aTestWhoseRecordingStopped() {
         answering(
             ready.copy(
@@ -118,7 +164,7 @@ class AnswerScreenshots : ScreenTest() {
         snap("answering-messages-stopped")
     }
 
-    @Config(qualifiers = "+h1700dp-night")
+    @Config(qualifiers = "+h2050dp-night")
     @Test fun aTestWhoseRecordingStoppedInMultitrackDark() {
         answering(
             ready.copy(
@@ -142,7 +188,54 @@ class AnswerScreenshots : ScreenTest() {
         snap("answering-messages-none-large-text")
     }
 
-    @Config(qualifiers = "+h1700dp")
+    /** Strangers answered at once (1.20): its row, and the switch that says
+     *  what the machine does. */
+    @Config(qualifiers = "+h2050dp")
+    @Test fun strangersAtOnce() {
+        answering(ready.copy(strangersAtOnce = true))
+        snap("answering-strangers")
+    }
+
+    private val noCallLog = Fixtures.ready().copy(canReadCallLog = false)
+
+    /** Chosen, and the call log not allowed: the row says what is missing.
+     *  Its longest words, in large text. */
+    @Config(qualifiers = "+h2050dp")
+    @Test fun strangersWithNoCallLogInLargeText() {
+        answering(ready.copy(strangersAtOnce = true), fontScale = 2f, phone = noCallLog)
+        snap("answering-strangers-no-call-log-large-text")
+    }
+
+    /** Left out of what is recorded: the choice here changes nothing, nor
+     *  would allowing anything, and the dialog says the first. */
+    @Test fun strangersDialogWhereTheyAreLeftOut() =
+        strangersDialog("dialog-strangers-left-out", noCallLog.copy(ruleOtherNumbers = false))
+
+    private fun strangersDialog(name: String, phone: UiState = Fixtures.ready(), look: LookChoice = LookChoice(), fontScale: Float = 1f) {
+        answering(ready.copy(strangersAtOnce = true), fontScale, look, phone)
+        compose.onNodeWithText("Numbers not in your contacts").performScrollTo().performClick()
+        compose.waitForIdle()
+        snapWithDialog(name)
+    }
+
+    @Test fun strangersDialog() = strangersDialog("dialog-strangers")
+
+    /** The call log not allowed: why, and the button that asks for it. */
+    @Test fun strangersDialogWithNoCallLog() = strangersDialog("dialog-strangers-no-call-log", noCallLog)
+
+    @Test fun strangersDialogWithNoCallLogInDeck() =
+        strangersDialog("dialog-strangers-no-call-log-deck", noCallLog, LookChoice(Look.DECK))
+
+    @Config(qualifiers = "+night")
+    @Test fun strangersDialogWithNoCallLogInMultitrackDark() =
+        strangersDialog("dialog-strangers-no-call-log-multitrack-dark", noCallLog, LookChoice(Look.MULTITRACK))
+
+    // The configuration's scale, which reaches the dialog's own window.
+    @Config(fontScale = 2f)
+    @Test fun strangersDialogWithNoCallLogInLargeText() =
+        strangersDialog("dialog-strangers-no-call-log-large-text", noCallLog, fontScale = 2f)
+
+    @Config(qualifiers = "+h2050dp")
     @Test fun largeText() {
         answering(ready, fontScale = 2f)
         snap("answering-large-text")

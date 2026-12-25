@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
+import androidx.annotation.StringRes
+import com.jemcik.jemrec.R
+import com.jemcik.jemrec.Words
+import com.jemcik.jemrec.words
 
 /**
  * The vendor screen that decides whether this app may start after a reboot.
@@ -132,18 +136,22 @@ internal object AutoStart {
      * hunting. Falls back to the generic phrasing, which is what the phone's
      * own page in Settings will show them.
      */
-    fun label(context: Context): String = labelFor(candidate(context)?.component?.packageName) ?: ANY_LABEL
+    fun label(context: Context): String =
+        context.words.get(labelFor(candidate(context)?.component?.packageName) ?: ANY_LABEL)
 
     /** [label] where the screen's own name is not known. */
-    internal const val ANY_LABEL = "the app's start-up settings"
+    @StringRes internal val ANY_LABEL = R.string.autostart_any
 
-    /** The screen's own name, or null for one whose name is not known here. */
-    internal fun labelFor(pkg: String?): String? = when (pkg) {
-        "com.hihonor.systemmanager", "com.huawei.systemmanager" -> "App launch"
-        "com.miui.securitycenter" -> "Autostart"
-        "com.coloros.safecenter", "com.oppo.safe" -> "Startup manager"
-        "com.vivo.permissionmanager", "com.iqoo.secure" -> "Background start-up"
-        "com.samsung.android.lool" -> "Battery"
+    /** The screen's own name, or null for one whose name is not known here.
+     *  In another language, the name that phone's own screen has in it: the
+     *  Hungarian ones are not read off a phone yet (2026-12-17). */
+    @StringRes
+    internal fun labelFor(pkg: String?): Int? = when (pkg) {
+        "com.hihonor.systemmanager", "com.huawei.systemmanager" -> R.string.autostart_app_launch
+        "com.miui.securitycenter" -> R.string.autostart_xiaomi
+        "com.coloros.safecenter", "com.oppo.safe" -> R.string.autostart_oppo
+        "com.vivo.permissionmanager", "com.iqoo.secure" -> R.string.autostart_vivo
+        "com.samsung.android.lool" -> R.string.autostart_samsung
         else -> null
     }
 
@@ -170,7 +178,8 @@ internal object AutoStart {
     /** The screen [open] goes to: its name and what to do on it, from one walk
      *  of the candidates (each resolve is a call into the package manager).
      *  Null on a phone with no such screen. */
-    fun screen(context: Context): Screen? = candidate(context)?.component?.let { screenFor(it.packageName, it.className) }
+    fun screen(context: Context): Screen? =
+        candidate(context)?.component?.let { screenFor(it.packageName, it.className, context.words) }
 
     /**
      * [label] fits a button and the step that names it ("Tap App launch
@@ -178,19 +187,16 @@ internal object AutoStart {
      * gets a capitalised generic one, where Settings' sentence ("Allow JemRec
      * in the app's start-up settings") reads [label]'s lower-case fallback.
      */
-    internal fun screenFor(pkg: String?, activity: String?): Screen =
-        Screen(labelFor(pkg) ?: "Start-up settings", instructionFor(pkg, activity))
+    internal fun screenFor(pkg: String?, activity: String?, words: Words): Screen =
+        Screen(words.get(labelFor(pkg) ?: R.string.autostart_generic), words.get(instructionFor(pkg, activity)))
 
-    internal fun instructionFor(pkg: String?, activity: String?): String = when {
-        activity?.endsWith(".ProtectActivity") == true ->
-            "Find JemRec and switch it on, so it is protected."
-        pkg == "com.hihonor.systemmanager" || pkg == "com.huawei.systemmanager" ->
-            "Find JemRec, switch it to Manage manually, and leave its switches on."
+    @StringRes
+    internal fun instructionFor(pkg: String?, activity: String?): Int = when {
+        activity?.endsWith(".ProtectActivity") == true -> R.string.autostart_do_protect
+        pkg == "com.hihonor.systemmanager" || pkg == "com.huawei.systemmanager" -> R.string.autostart_do_manual
         pkg == "com.miui.securitycenter" || pkg == "com.coloros.safecenter" || pkg == "com.oppo.safe" ||
-            pkg == "com.vivo.permissionmanager" || pkg == "com.letv.android.letvsafe" ->
-            "Find JemRec and turn its switch on."
-        pkg == "com.samsung.android.lool" ->
-            "Open Background usage limits, then Never sleeping apps, and add JemRec."
-        else -> "Find JemRec and allow it to start and run in the background."
+            pkg == "com.vivo.permissionmanager" || pkg == "com.letv.android.letvsafe" -> R.string.autostart_do_switch
+        pkg == "com.samsung.android.lool" -> R.string.autostart_do_samsung
+        else -> R.string.autostart_do_any
     }
 }

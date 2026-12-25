@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.jemcik.jemrec.R
 import com.jemcik.jemrec.ui.theme.LocalLook
 import com.jemcik.jemrec.ui.theme.Look
 import com.jemcik.jemrec.ui.theme.LookFonts
@@ -397,7 +399,7 @@ private fun LookSwitch(checked: Boolean, enabled: Boolean) {
             ) {
                 if (checked) Led(c.keyLed, size = 6.dp)
                 Text(
-                    if (checked) "ON" else "OFF",
+                    stringResource(if (checked) R.string.switch_on else R.string.switch_off),
                     fontFamily = LookFonts.engraved,
                     fontSize = 13.sp,
                     color = if (checked) c.keyOnInk else c.keyOffInk,
@@ -423,7 +425,7 @@ private fun LookSwitch(checked: Boolean, enabled: Boolean) {
             ) {
                 Led(if (checked) c.ledOn else c.ledOff, size = 7.dp, glow = checked)
                 Text(
-                    if (checked) "ON" else "OFF",
+                    stringResource(if (checked) R.string.switch_on else R.string.switch_off),
                     fontFamily = LookFonts.mono,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -436,8 +438,23 @@ private fun LookSwitch(checked: Boolean, enabled: Boolean) {
     }
 }
 
-/** The mark, for the tests to find: it is silent to a screen reader. */
-internal fun markTag(mark: HeaderMark) = "mark-${mark.label}-${if (mark.lit) "lit" else "dark"}"
+/** The mark, for the tests to find: it is silent to a screen reader. In
+ *  the English label's letters whatever the language, so a tag stays one
+ *  name: "mark-ASK-lit", "mark-DEL 90D-lit". */
+internal fun markTag(mark: HeaderMark): String {
+    val key = when (mark.setting) {
+        Marked.MODE -> if (mark.label == R.string.mark_automatic) "AUTO" else "ASK"
+        Marked.ANSWERING -> "ANS"
+        Marked.MESSENGERS -> "MSG"
+        Marked.AUTO_DELETE -> when {
+            mark.days <= 0 -> "DEL"
+            mark.days == 180 -> "DEL 6M"
+            mark.days == 365 -> "DEL 1Y"
+            else -> "DEL ${mark.days}D"
+        }
+    }
+    return "mark-$key-${if (mark.lit) "lit" else "dark"}"
+}
 
 /**
  * The header's mark for a row's setting, where its icon would be, so
@@ -666,10 +683,10 @@ internal fun <T> ChoiceDialog(
             }
         },
         confirmButton = action ?: {
-            TextButton(onClick = onDismiss) { Text(if (closeOnChoose) "Cancel" else "Done") }
+            TextButton(onClick = onDismiss) { Text(stringResource(if (closeOnChoose) R.string.action_cancel else R.string.action_done)) }
         },
         dismissButton = if (action != null) {
-            { TextButton(onClick = onDismiss) { Text(if (closeOnChoose) "Cancel" else "Done") } }
+            { TextButton(onClick = onDismiss) { Text(stringResource(if (closeOnChoose) R.string.action_cancel else R.string.action_done)) } }
         } else {
             null
         },
@@ -782,6 +799,15 @@ internal object SettingsIcons {
         "M12,7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5 5,-2.24 5,-5 -2.24,-5 -5,-5zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8z",
     )
 
+    /** Phone calls: Material's dialpad. */
+    val Dialpad = icon(
+        "Dialpad",
+        "M12,19c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" +
+            listOf(1, 7, 13).joinToString("") { y ->
+                listOf(6, 12, 18).joinToString("") { x -> "M$x,${y}c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" }
+            },
+    )
+
     /** Material's dashboard. */
     val Tile = icon("Tile", "M3,13h8V3H3v10zM3,21h8v-6H3v6zM13,21h8V11h-8v10zM13,3v6h8V3h-8z")
 
@@ -829,6 +855,27 @@ internal object SettingsIcons {
         "M19,19H5V5h7V3H5c-1.11,0 -2,0.9 -2,2v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2v-7h-2v7z" +
             "M14,3v2h3.59l-9.83,9.83 1.41,1.41L19,6.41V10h2V3h-7z",
     )
+
+    /** Use an audio file: Material's audio_file. */
+    val AudioFile = icon(
+        "AudioFile",
+        "M14,2H6C4.9,2 4.01,2.9 4.01,4L4,20c0,1.1 0.89,2 1.99,2H18c1.1,0 2,-0.9 2,-2V8L14,2z" +
+            "M16,13h-3v3.75c0,1.24 -1.01,2.25 -2.25,2.25S8.5,17.99 8.5,16.75c0,-1.24 1.01,-2.25 2.25,-2.25" +
+            "c0.46,0 0.89,0.14 1.25,0.38V11h4V13zM13,9V3.5L18.5,9H13z",
+    )
+
+    /** Beep after your greeting: Material's volume_up. */
+    val Sound = icon(
+        "Sound",
+        "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02z" +
+            "M14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z",
+    )
+
+    /** Export or import settings, and its two rows: Material's import_export,
+     *  file_upload and file_download. */
+    val Transfer = icon("Transfer", "M9,3L5,6.99h3V14h2V6.99h3L9,3zM16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3z")
+    val Upload = icon("Upload", "M9,16h6v-6h4l-7,-7 -7,7h4v6zM5,18h14v2H5v-2z")
+    val Download = icon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
 
     val Mic = icon("Mic", "M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11L5,11c0,3.41 2.72,6.23 6,6.72L11,21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z")
 

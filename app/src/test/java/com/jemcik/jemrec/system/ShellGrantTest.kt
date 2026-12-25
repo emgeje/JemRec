@@ -6,6 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private val en = com.jemcik.jemrec.XmlWords.english
+
 /**
  * Whether setup's grant took, and what a phone that refused it is told.
  *
@@ -89,7 +91,7 @@ class ShellGrantTest {
     }
 
     @Test fun aOnePlusIsToldItsSwitch() {
-        val said = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = null)
+        val said = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = null, words = en)
         assertTrue(said.startsWith("Android would not let JemRec change debugging settings."))
         assertTrue(said.contains("Disable system optimization"))
         assertTrue(said.contains("Disable permission monitoring"))
@@ -106,24 +108,24 @@ class ShellGrantTest {
     @Test fun thePropertyOutranksTheName() {
         // Off, on a phone whose name says nothing: the switch.
         assertTrue(
-            ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.UNKNOWN, monitoring = true)
+            ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.UNKNOWN, monitoring = true, words = en)
                 .contains("needs one more switch on first"),
         )
         // On already: not sent to turn on what is on.
-        val on = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = false)
+        val on = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.OPLUS, monitoring = false, words = en)
         assertFalse(on.contains("turn on Disable"))
         assertTrue(on.contains("already set"))
         assertTrue(on.contains("restart the phone"))
     }
 
     @Test fun aXiaomiIsToldItsOwnSwitch() {
-        val said = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.XIAOMI, monitoring = null)
+        val said = ShellGrant.advice(ShellGrant.Outcome.REFUSED, DeviceSkin.XIAOMI, monitoring = null, words = en)
         assertTrue(said.contains("USB debugging (Security settings)"))
         assertFalse(said.contains("Disable system optimization"))
     }
 
     @Test fun anyOtherPhoneIsToldBoth() {
-        val said = ShellGrant.advice(ShellGrant.Outcome.NOT_GRANTED, DeviceSkin.STOCK, monitoring = null)
+        val said = ShellGrant.advice(ShellGrant.Outcome.NOT_GRANTED, DeviceSkin.STOCK, monitoring = null, words = en)
         assertTrue(said.startsWith("Android did not give JemRec the permission"))
         assertTrue(said.contains("Disable system optimization"))
         assertTrue(said.contains("USB debugging (Security settings)"))

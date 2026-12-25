@@ -2,7 +2,8 @@ package com.jemcik.jemrec.capture
 
 /**
  * What the call service's own notification says (CallMonitorService), from
- * what the service knows at that moment. Pure.
+ * what the service knows at that moment. Pure: which notice it is, as a
+ * [Says]; its words, in the app's language, are CallNoticeWords'.
  */
 internal object CallNotice {
 
@@ -26,11 +27,18 @@ internal object CallNotice {
         /** Ask first's ticket for the call up, while Record can still be
          *  tapped (RecordPrompt.ticket): not answered, or answered Not now. */
         val recordTicket: String? = null,
+        /** A phone call, and phone calls are switched off: up here only once
+         *  the user took one the answering machine answered, its message
+         *  kept and the rest not recorded, or once a recorder lost during a
+         *  recorded one came back to the switch off. */
+        val phoneCallsOff: Boolean = false,
+        /** The same for a messenger's call, its app switched off since it
+         *  began. */
+        val messengerOff: Boolean = false,
     )
 
     data class Notice(
-        val title: String,
-        val text: String,
+        val says: Says,
         /** Shown after Android's ten seconds, if still up, rather than at once. */
         val deferred: Boolean,
         /** The ticket Talk to them and Hang up carry; no buttons without one. */
@@ -38,6 +46,22 @@ internal object CallNotice {
         /** The ticket Record carries; no Record without one. */
         val recordTicket: String? = null,
     )
+
+    /** Which notice: each has its title and text (CallNoticeWords). */
+    enum class Says {
+        CHECKING_JEMREC,
+        CHECKING_RECORDER,
+        TESTING_MACHINE,
+        TAKING_MESSAGE,
+        STOPPED_TRYING,
+        STOPPED_FOR_GOOD,
+        RECORDING,
+        NOT_RECORDING_RECORD,
+        NOT_RECORDING_WHY,
+        NOT_RECORDING_PHONE_CALLS_OFF,
+        NOT_RECORDING_MESSENGER_OFF,
+        IN_PROGRESS,
+    }
 
     enum class Stopped {
         /** Being tried again: the recorder's capture, failed too often,
@@ -67,20 +91,20 @@ internal object CallNotice {
         // This service only exists during a call, so the notification only
         // says what it is doing about THIS call. "Recording call" while it
         // records; "Call in progress" in the gap before recording starts.
-        val (title, text) = when {
-            warningWake -> "Checking JemRec" to "Making sure it keeps running"
-            cableOnly -> "Checking the recorder" to "A USB cable went in or came out"
-            ticket != null && s.testing -> "Testing the answering machine" to "Your greeting is playing to the caller"
-            ticket != null -> "Taking a message" to "Your greeting is playing; your microphone is muted"
-            s.recording && s.stopped == Stopped.TRYING ->
-                "Recording stopped" to "Trying again - this part of the call is not recorded"
-            s.recording && s.stopped == Stopped.FOR_GOOD ->
-                "Recording stopped" to "The rest of this call is not recorded"
-            s.recording -> "Recording call" to "Saving this call"
-            record != null -> "Not recording this call" to "Tap Record to record it from now on"
-            s.notRecording -> "Not recording this call" to "Tap to see why"
-            else -> "Call in progress" to "JemRec is handling this call"
+        val says = when {
+            warningWake -> Says.CHECKING_JEMREC
+            cableOnly -> Says.CHECKING_RECORDER
+            ticket != null && s.testing -> Says.TESTING_MACHINE
+            ticket != null -> Says.TAKING_MESSAGE
+            s.recording && s.stopped == Stopped.TRYING -> Says.STOPPED_TRYING
+            s.recording && s.stopped == Stopped.FOR_GOOD -> Says.STOPPED_FOR_GOOD
+            s.recording -> Says.RECORDING
+            record != null -> Says.NOT_RECORDING_RECORD
+            s.notRecording -> Says.NOT_RECORDING_WHY
+            s.callUp && s.phoneCallsOff -> Says.NOT_RECORDING_PHONE_CALLS_OFF
+            s.callUp && s.messengerOff -> Says.NOT_RECORDING_MESSENGER_OFF
+            else -> Says.IN_PROGRESS
         }
-        return Notice(title, text, deferred = cableOnly || warningWake, buttonTicket = ticket, recordTicket = record)
+        return Notice(says, deferred = cableOnly || warningWake, buttonTicket = ticket, recordTicket = record)
     }
 }
